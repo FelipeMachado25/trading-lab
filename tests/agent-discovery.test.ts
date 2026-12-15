@@ -37,7 +37,8 @@ describe("fase 7 · botón y lectura del motor de descubrimiento", () => {
     const cron = readFileSync(path.resolve(__dirname, "../src/app/api/cron/daily/route.ts"), "utf8");
     expect(cron).not.toMatch(/@\/lib\/agent/);
     expect(cron).toContain('from "@/lib/jobs/discoveryDispatch"');
-    expect(cron).toContain('dispatchDiscovery(githubConfig(), fetch, "daily")');
+    expect(cron).toContain('dispatchDiscovery(gh, fetch, "daily")');
+    expect(cron).toContain("GitHub Actions not configured");
     expect(cron).toContain('DISCOVERY_DISPATCH === "off"');
   });
 

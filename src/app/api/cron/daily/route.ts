@@ -46,9 +46,12 @@ export async function GET(req: Request) {
 
     const orders = await withTx((c) => processPending(c));
     // Right after the bars are stored: GitHub's own schedule can start hours late. A failure here never fails the job.
+    const gh = githubConfig();
     const discovery = process.env.DISCOVERY_DISPATCH === "off"
       ? { skipped: "DISCOVERY_DISPATCH=off" }
-      : await dispatchDiscovery(githubConfig(), fetch, "daily").catch((e) => ({ error: String(e), status: 0 }));
+      : !gh.token || !gh.repo
+        ? { skipped: "GitHub Actions not configured (run it at home with: npm run discovery)" }
+        : await dispatchDiscovery(gh, fetch, "daily").catch((e) => ({ error: String(e), status: 0 }));
     const summary = { day, data, orders, discovery };
     await withTx((c) => c.query("update job_runs set finished_at = now(), ok = true, summary = $2::jsonb where id = $1", [jobId, JSON.stringify(summary)]));
     return NextResponse.json(summary);

@@ -79,7 +79,7 @@ You need Node 20+, Python 3.12 and any Postgres 14+. Pick one:
 ```bash
 git clone https://github.com/<you>/trading-lab && cd trading-lab
 npm install
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -r requirements-discovery.txt
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -r requirements-discovery.txt   # 3.12+, not macOS's 3.9
 cp .env.example .env.local      # fill DATABASE_URL, PY_TOKEN_SECRET and CRON_SECRET (AUTH_MODE=local is already set)
 set -a && . ./.env.local && set +a && npm run db:migrate
 npm run dev:all                 # Python API + web on http://localhost:3000
