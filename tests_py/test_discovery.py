@@ -20,7 +20,7 @@ from tradinglab.discovery.validate import build_context, validate_signal
 from tradinglab.formula import validate
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT.parent / ".github" / "workflows" / "discovery.yml"
+WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "discovery.yml"
 GOOD = {"name": "Tendencia con pausa", "idea": "Dentro si el precio supera su media de 10 sesiones.",
         "entry": "close > sma(close, n) and ret(close, 60) > 0.08", "exit": "close < sma(close, n)", "params": {"n": 10}, "grid": {"n": [5, 10, 20]}}
 
@@ -41,11 +41,11 @@ def test_workflow_triggers_only_on_schedule_or_by_hand():
     triggers = re.findall(r"^  (\w+):", on_block, flags=re.M)
     assert triggers == ["schedule", "workflow_dispatch"]
     assert "push" not in on_block and "pull_request" not in on_block
-    assert "if: vars.DISCOVERY_ENABLED != 'off'" in text
+    assert "if: vars.DISCOVERY_ENABLED == 'on'" in text  # opt-in: off until you configure it
     assert "timeout-minutes: 30" in text
-    assert re.search(r'cron: "30 23 \* \* 1-5"', text)  # fallback only, after the Vercel job (15 22) has started the real run
+    assert re.search(r'cron: "30 23 \* \* 1-5"', text)  # after the US close; a day already done is skipped
     secrets = set(re.findall(r"secrets\.(\w+)", text))
-    assert secrets == {"DATABASE_URL_DISCOVERY", "NVIDIA_API_KEY"}
+    assert secrets == {"DATABASE_URL_DISCOVERY", "DATABASE_URL", "NVIDIA_API_KEY"}
 
 
 def test_off_switch_does_nothing(capsys):
