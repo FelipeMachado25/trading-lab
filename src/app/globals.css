@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Dark palette shared with the JARVIS desktop app the lab was born in. */
+:root {
+  --background: #0a0a0a;
+  --surface: #0f0f0f;
+  --border: #1c1c1c;
+  --foreground: #ededed;
+  --muted: #7a7a7a;
+  --accent: #c8f135;
+  --warn: #f5c518;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --font-sans: var(--font-sans-app);
+  --font-mono: var(--font-mono-app);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans-app), system-ui, sans-serif;
+}

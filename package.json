@@ -1,0 +1,38 @@
+{
+  "name": "trading-lab",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:smoke": "SMOKE=1 vitest run tests/integration",
+    "db:migrate": "node db/migrate.mjs",
+    "dev:all": "node scripts/dev.mjs",
+    "daily": "node scripts/daily.mjs",
+    "discovery": "node -e \"process.exit(require('child_process').spawnSync(require('fs').existsSync('.venv/bin/python')?'.venv/bin/python':'python3',['-m','tradinglab.discovery','manual'],{stdio:'inherit'}).status)\""
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.1",
+    "lightweight-charts": "^5.0.8",
+    "next": "^16.4.6",
+    "next-auth": "^5.0.0-beta.32",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "^16.4.6",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  },
+  "description": "A personal lab to learn trading with paper money, a strategy tournament that refuses to fool itself, and an AI agent.",
+  "license": "MIT"
+}

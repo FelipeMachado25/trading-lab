@@ -1,0 +1,41 @@
+# Discovery engine on GitHub Actions (optional). Off until you set the repository variable DISCOVERY_ENABLED=on
+# and the secrets DATABASE_URL (or DATABASE_URL_DISCOVERY, a limited role) and NVIDIA_API_KEY.
+# With a model at home (Ollama…) run it on your own machine instead: npm run discovery.
+name: discovery
+
+on:
+  schedule:
+    - cron: "30 23 * * 1-5" # after the US close; a day already done is skipped
+  workflow_dispatch:
+    inputs:
+      trigger:
+        description: "manual | daily"
+        required: false
+        default: manual
+
+concurrency:
+  group: discovery
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    if: vars.DISCOVERY_ENABLED == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL_DISCOVERY: ${{ secrets.DATABASE_URL_DISCOVERY || secrets.DATABASE_URL }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      DISCOVERY_MAX_PROPOSALS: ${{ vars.DISCOVERY_MAX_PROPOSALS }}
+      DISCOVERY_UNIVERSE: ${{ vars.DISCOVERY_UNIVERSE }}
+      AGENT_STARTING_CASH: ${{ vars.AGENT_STARTING_CASH }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-discovery.txt
+      - run: python -m tradinglab.discovery ${{ github.event_name == 'workflow_dispatch' && (inputs.trigger || 'manual') || 'schedule' }}

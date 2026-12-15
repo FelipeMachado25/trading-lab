@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/py/:path*",
+      "destination": "/api/py/index"
+    }
+  ],
+  "functions": {
+    "api/py/index.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{node_modules/**,.next/**,src/**,tests/**,tests_py/**,public/**,.venv/**,db/**}"
+    }
+  },
+  "buildCommand": "node db/migrate.mjs --if-env && next build",
+  "crons": [
+    {
+      "path": "/api/cron/daily",
+      "schedule": "15 22 * * 1-5"
+    }
+  ]
+}
