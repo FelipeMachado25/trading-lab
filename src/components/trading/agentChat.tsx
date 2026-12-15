@@ -3,7 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import type { AgentReply } from "@/lib/agent/agent";
 
-/** The agent conversation outlives tab switches; other tabs can prefill a question ("Pregúntale al agente"). */
+/** The agent conversation outlives tab switches; other tabs can prefill a question ("Ask the agent"). */
 export interface ChatTurn { id: number; question: string; symbol: string | null; reply?: AgentReply; error?: string }
 export interface AgentDraft { question: string; symbol: string | null }
 

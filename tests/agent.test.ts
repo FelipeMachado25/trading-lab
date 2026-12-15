@@ -68,7 +68,7 @@ describe("fase 5 · prueba 1: el limitador nunca pasa de 30 por minuto", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(err).toBeInstanceOf(AgentError);
     expect(err.kind).toBe("rate_limited");
-    expect(err.message).toContain("30 peticiones");
+    expect(err.message).toContain("30 requests");
   });
 });
 
@@ -80,7 +80,7 @@ describe("fase 5 · prueba 2: ante un 429 reintenta con espera creciente y acaba
     expect(waits).toEqual(RETRY_DELAYS_MS);
     expect(fetch).toHaveBeenCalledTimes(RETRY_DELAYS_MS.length + 1);
     expect(err.kind).toBe("saturated");
-    expect(err.message).toBe("NVIDIA sigue saturado tras 3 reintentos. Prueba dentro de un minuto.");
+    expect(err.message).toBe("NVIDIA is still overloaded after 3 retries. Try again in a minute.");
   });
 
   it("recovers when a retry succeeds, and honours a longer Retry-After", async () => {
@@ -151,7 +151,7 @@ describe("fase 5 · prueba 4: si NVIDIA y Hermes no responden, la app sigue func
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(err).toBeInstanceOf(AgentError);
     expect(err.kind).toBe("unavailable");
-    expect(err.message).toBe("Agente no disponible. NVIDIA no responde.");
+    expect(err.message).toBe("Agent unavailable. NVIDIA is not responding.");
   });
 
   it("when the big model times out, the fast NVIDIA model answers", async () => {
@@ -194,7 +194,7 @@ describe("fase 5 · prueba 4: si NVIDIA y Hermes no responden, la app sigue func
     const a = await ask(input(), memoryDeps("ok", { search: null }).deps, "m");
     expect(a).toMatchObject({ answer: "ok", sources: [], webSkipped: expect.stringContaining("TAVILY_API_KEY") });
     const b = await ask(input(), memoryDeps("ok", { search: async () => { throw new Error("down"); } }).deps, "m");
-    expect(b.webSkipped).toContain("falló");
+    expect(b.webSkipped).toContain("failed");
   });
 
   it("the rest of the app does not depend on the agent", () => {
@@ -224,15 +224,15 @@ describe("fase 5 · prueba 5: la respuesta del agente nunca genera una orden", (
 
   it("the system prompt forbids orders", () => {
     const sys = buildMessages(input(), null, [])[0].content;
-    expect(sys).toContain("Nunca des órdenes");
+    expect(sys).toContain("Never give orders");
   });
 });
 
 describe("agente: entrada, mensajes e indicadores", () => {
   it("validates the question, history and symbol", () => {
-    expect(parseAskInput({})).toEqual({ error: "Escribe una pregunta." });
+    expect(parseAskInput({})).toEqual({ error: "Type a question." });
     expect(parseAskInput({ question: "x".repeat(2001) })).toHaveProperty("error");
-    expect(parseAskInput({ question: "hola", symbol: "no valid!" })).toEqual({ error: "Símbolo no válido." });
+    expect(parseAskInput({ question: "hola", symbol: "no valid!" })).toEqual({ error: "Invalid symbol." });
     const ok = parseAskInput({ question: " hola ", symbol: "spy", history: [{ role: "system", content: "x" }, { role: "user", content: "a" }], useWeb: false });
     expect(ok).toEqual({ question: "hola", symbol: "SPY", history: [{ role: "user", content: "a" }], useWeb: false, useData: true });
   });

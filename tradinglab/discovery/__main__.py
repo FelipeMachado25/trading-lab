@@ -20,7 +20,7 @@ def load_env_file(path: str = ".env.local", env=os.environ) -> None:
 
 def main(argv: list[str], env=os.environ) -> int:
     if env.get("DISCOVERY_ENABLED", "on").strip().lower() == "off":
-        print("DISCOVERY_ENABLED=off: el motor no hace nada.")
+        print("DISCOVERY_ENABLED=off: the engine does nothing.")
         return 0
     trigger = "manual" if "manual" in argv else "daily" if "daily" in argv else "schedule"
     url = env.get("DATABASE_URL_DISCOVERY") or env.get("DATABASE_URL")

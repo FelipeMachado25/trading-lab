@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const run = Number(q.get("run"));
   const strategy = q.get("strategy");
   if (strategy) {
-    if (!Number.isInteger(run) || run <= 0 || !/^[A-Za-z0-9_]{1,40}$/.test(strategy)) return NextResponse.json({ error: "Parámetros no válidos." }, { status: 400 });
+    if (!Number.isInteger(run) || run <= 0 || !/^[A-Za-z0-9_]{1,40}$/.test(strategy)) return NextResponse.json({ error: "Invalid parameters." }, { status: 400 });
     const detail = await withTx((c) => runStrategy(c, run, strategy));
     return detail ? NextResponse.json(detail, noStore) : NextResponse.json({ error: "No encontrada." }, { status: 404 });
   }

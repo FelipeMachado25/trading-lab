@@ -68,7 +68,7 @@ def run(store, load_bars, llm, settings: Settings, trigger: str = "schedule") ->
     today = _day(closes.index[-1])
     if trigger == "schedule" and store.has_ok_run(today):
         # The fallback schedule found the day already done (normally by the Vercel-started "daily" run).
-        return {"runId": None, "day": today, "skipped": "Ese día de datos ya tiene una ejecución correcta.", "events": [], "tested": []}
+        return {"runId": None, "day": today, "skipped": "That data day already has a successful run.", "events": [], "tested": []}
     run_id = store.start_run(trigger, today)
     summary: dict = {"day": today, "universe": list(closes.columns), "events": [], "tested": [], "ai": "ok"}
     try:
@@ -81,7 +81,7 @@ def run(store, load_bars, llm, settings: Settings, trigger: str = "schedule") ->
         ctx = build_context(opens, closes, traded, Costs(100_000.0, settings.costs.slippage, settings.costs.commission))
         try:
             if llm is None:
-                raise Unavailable("sin modelo configurado (NVIDIA_API_KEY o LLM_BASE_URL)")
+                raise Unavailable("no model configured (NVIDIA_API_KEY or LLM_BASE_URL)")
             for parent in store.signals(["active"]):  # 3. improve
                 raw = parse_json(llm.complete(prompts.improve(_brief(parent), th), max_tokens=1500))
                 _try(store, run_id, ctx, raw, th, summary, parent_id=parent["id"])
@@ -90,10 +90,10 @@ def run(store, load_bars, llm, settings: Settings, trigger: str = "schedule") ->
                 history = store.history()
                 out = parse_json(llm.complete(prompts.discover(settings.max_proposals, history, th)))
                 for raw in (out.get("proposals") if isinstance(out, dict) else out or [])[: settings.max_proposals]:
-                    _try(store, run_id, ctx, raw, th, summary, exhausted=set(history["familiasAgotadas"]))  # 5. validate
+                    _try(store, run_id, ctx, raw, th, summary, exhausted=set(history["exhaustedFamilies"]))  # 5. validate
                     th = rules.threshold(store.count_trials())
         except (BudgetExhausted, Unavailable, ValueError) as e:
-            summary["ai"] = f"Pasos con IA interrumpidos: {e}. El resto de la ejecución continúa."
+            summary["ai"] = f"AI steps stopped: {e}. The rest of the run continues."
 
         if pd.Timestamp(today).weekday() == 4 or store.allocation() is None:  # 6. allocate (Fridays)
             _allocate(store, opens, closes, traded, settings.costs, summary)
@@ -103,7 +103,7 @@ def run(store, load_bars, llm, settings: Settings, trigger: str = "schedule") ->
         if llm is not None and summary["ai"] == "ok":  # 7. summarize
             try:
                 note = llm.complete(prompts.summarize(_public(summary, store)), max_tokens=900)
-                store.add_note(f"Resumen del motor de descubrimiento · {today}", note, getattr(llm, "label", llm.models[0][0]))
+                store.add_note(f"Discovery engine summary · {today}", note, getattr(llm, "label", llm.models[0][0]))
             except (BudgetExhausted, Unavailable) as e:
                 summary["ai"] = f"Sin resumen: {e}."
         store.finish_run(run_id, True, getattr(llm, "used", 0), summary, note)
@@ -153,7 +153,7 @@ def _curate(store, run_id: int, today: str, summary: dict) -> None:
 
 
 def _try(store, run_id: int, ctx, raw, th: dict, summary: dict, parent_id: int | None = None, exhausted=()) -> None:
-    label = str(raw.get("name") or "(sin nombre)")[:60] if isinstance(raw, dict) else "(sin nombre)"
+    label = str(raw.get("name") or "(no name)")[:60] if isinstance(raw, dict) else "(no name)"
     try:
         spec = validate(raw)
     except FormulaError as e:
@@ -162,19 +162,19 @@ def _try(store, run_id: int, ctx, raw, th: dict, summary: dict, parent_id: int |
         return
     k, fam = key(spec), family(spec)
     if k in store.known_keys():
-        summary["tested"].append({"signal": spec["name"], "accepted": False, "reason": "Ya se había probado."})
+        summary["tested"].append({"signal": spec["name"], "accepted": False, "reason": "Already tested."})
         return
     if fam in exhausted and parent_id is None:
         # Not evaluated, so it does not raise the threshold: the model has to explore another family.
-        reason = f"Familia agotada ({fam}): ya se probó varias veces sin pasar. No se evalúa."
+        reason = f"Exhausted family ({fam}): tried several times without passing. Not evaluated."
         store.add_trial(run_id, None, spec["name"], False, reason, fam, spec)
         summary["tested"].append({"signal": spec["name"], "accepted": False, "reason": reason, "family": fam})
         return
     try:
         v = validate_signal(spec, ctx, th)
     except (ValueError, ZeroDivisionError, OverflowError) as e:
-        v = {"accepted": False, "reasons": [f"No se pudo evaluar: {str(e)[:120]}"]}
-    reason = " ".join(v["reasons"]) or "Supera el umbral en walk-forward y en el año reservado."
+        v = {"accepted": False, "reasons": [f"Could not be evaluated: {str(e)[:120]}"]}
+    reason = " ".join(v["reasons"]) or "Passes the threshold in walk-forward and in the holdout year."
     store.add_trial(run_id, k, spec["name"], v["accepted"], reason, fam, spec, v.get("metrics"))
     if v["accepted"]:
         store.add_signal(run_id, parent_id, spec, k, v["params"], v["metrics"], reason)

@@ -15,7 +15,7 @@ export function EquityChart({ points }: { points: { ts: string; equity: number; 
       timeScale: { borderColor: "#1c1c1c" },
     });
     const t = (ts: string) => ts.slice(0, 10) as Time;
-    chart.addSeries(LineSeries, { color: "#c8f135", lineWidth: 2, title: "Cartera" }).setData(points.map((p) => ({ time: t(p.ts), value: p.equity })));
+    chart.addSeries(LineSeries, { color: "#c8f135", lineWidth: 2, title: "Portfolio" }).setData(points.map((p) => ({ time: t(p.ts), value: p.equity })));
     chart.addSeries(LineSeries, { color: "#6b6b6b", lineWidth: 1, lineStyle: 2, title: "SPY" }).setData(points.map((p) => ({ time: t(p.ts), value: p.spy })));
     chart.timeScale().fitContent();
     return () => chart.remove();

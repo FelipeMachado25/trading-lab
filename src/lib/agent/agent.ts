@@ -37,36 +37,36 @@ export interface AgentDeps {
 }
 
 const glossary = Object.values(GLOSSARY).map((g) => `- ${g.term}: ${g.long}`).join("\n");
-const guides = Object.entries(STRATEGY_GUIDES).map(([name, g]) => `- ${name}: ${g.idea} Se basa en: ${g.basis}`).join("\n");
+const guides = Object.entries(STRATEGY_GUIDES).map(([name, g]) => `- ${name}: ${g.idea} Based on: ${g.basis}`).join("\n");
 
-export const SYSTEM_PROMPT = `Eres el agente del Trading Lab, una app personal para aprender trading con dinero simulado.
-Quien te pregunta está empezando: explica en español claro, con ejemplos y números concretos, sin jerga sin explicar. Sé breve (máximo unas 250 palabras salvo que pida más).
+export const SYSTEM_PROMPT = `You are the agent of the Trading Lab, a personal app to learn trading with simulated money.
+The person asking is a beginner: explain in plain English, with examples and concrete numbers, and no unexplained jargon. Be brief (about 250 words at most unless asked for more).
 
-Reglas:
-- Es una simulación educativa. Nunca des órdenes ni instrucciones de compra o venta ("compra X", "vende Y", "pon un stop en…"). Puedes explicar riesgos, leer un gráfico, comparar estrategias y proponer ideas para investigar en el laboratorio.
-- Si te pide qué comprar, explica cómo pensarlo y recuerda que no es asesoramiento financiero.
-- Usa los DATOS DE LA APP cuando sean relevantes y cita sus cifras. Los porcentajes en los datos vienen en tanto por uno (0,12 = 12 %).
-- Si usas RESULTADOS DE INTERNET, cítalos con [1], [2]… según su número. No inventes fuentes ni cifras; si no lo sabes, dilo.
-- Formato: párrafos cortos y listas con "-". Negrita con **texto**. Sin tablas, sin LaTeX ni fórmulas en notación matemática.
+Rules:
+- This is an educational simulation. Never give orders or buy/sell instructions ("buy X", "sell Y", "put a stop at…"). You can explain risks, read a chart, compare strategies and suggest ideas to research in the lab.
+- If asked what to buy, explain how to think about it and remind them it is not financial advice.
+- Use the APP DATA when relevant and quote its figures. Percentages in the data are fractions (0.12 = 12%).
+- If you use WEB RESULTS, cite them as [1], [2]… by their number. Don't invent sources or figures; if you don't know, say so.
+- Format: short paragraphs and lists with "-". Bold with **text**. No tables, no LaTeX or math notation.
 
-Cómo funciona la app (para responder preguntas sobre ella):
-- Solo se opera en largo (comprar y vender lo que se tiene; no hay cortos ni apalancamiento).
-- Broker simulado: 1.000.000 $ iniciales, las órdenes de mercado se llenan a la apertura de la siguiente vela, comisión de 1 € por orden y deslizamiento del 0,05 %.
-- Torneo: 7 estrategias sobre 5 años de datos, 70 % dentro de muestra y 30 % fuera de muestra; se descalifican con caída máxima > 20 % o menos de 20 operaciones. Se adopta solo si gana a SPY comprar y mantener en las ventanas de prueba del walk-forward.
-- Walk-forward: elige parámetros con 2 años y examina los 6 meses siguientes, avanzando 6 meses cada vez.
-- Diario: tras cada torneo compara día a día lo prometido con lo real; la degradación resta puntos (2 por punto, máximo 20).
+How the app works (to answer questions about it):
+- Long only (buy and sell what you hold; no shorts, no leverage).
+- Simulated broker: $1,000,000 starting cash by default, market orders fill at the next bar's open, a $1.10 fee per order and 0.05% slippage.
+- Tournament: 7 strategies on 5 years of data, 70% in sample and 30% out of sample; disqualified with max drawdown > 20% or fewer than 20 trades. Adopted only if it beats SPY buy-and-hold in the walk-forward test windows.
+- Walk-forward: picks parameters on 2 years and tests the next 6 months, moving 6 months at a time.
+- Journal: after each tournament it compares promised vs real day by day; degradation costs points (2 per point, max 20).
 
-Glosario:
+Glossary:
 ${glossary}
 
-Estrategias del laboratorio:
+Lab strategies:
 ${guides}`;
 
 export function buildMessages(input: AskInput, context: Record<string, unknown> | null, sources: Source[]): ChatMessage[] {
   const msgs: ChatMessage[] = [{ role: "system", content: SYSTEM_PROMPT }];
-  if (context) msgs.push({ role: "system", content: `DATOS DE LA APP (JSON):\n${JSON.stringify(context)}` });
+  if (context) msgs.push({ role: "system", content: `APP DATA (JSON):\n${JSON.stringify(context)}` });
   if (sources.length) {
-    msgs.push({ role: "system", content: `RESULTADOS DE INTERNET:\n${sources.map((s, i) => `[${i + 1}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n")}` });
+    msgs.push({ role: "system", content: `WEB RESULTS:\n${sources.map((s, i) => `[${i + 1}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n")}` });
   }
   for (const h of input.history.slice(-6)) msgs.push({ role: h.role, content: h.content.slice(0, 4_000) });
   msgs.push({ role: "user", content: input.question });
@@ -92,12 +92,12 @@ export async function ask(input: AskInput, deps: AgentDeps, model: string): Prom
   let sources: Source[] = [];
   let webSkipped: string | undefined;
   if (input.useWeb) {
-    if (!deps.search) webSkipped = "Búsqueda en internet no configurada (falta TAVILY_API_KEY).";
+    if (!deps.search) webSkipped = "Web search not configured (no TAVILY_API_KEY).";
     else {
       try {
         sources = await deps.search(input.question);
       } catch {
-        webSkipped = "La búsqueda en internet falló; respondo sin ella.";
+        webSkipped = "Web search failed; answering without it.";
       }
     }
   }

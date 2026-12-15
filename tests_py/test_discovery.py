@@ -21,7 +21,7 @@ from tradinglab.formula import validate
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "discovery.yml"
-GOOD = {"name": "Tendencia con pausa", "idea": "Dentro si el precio supera su media de 10 sesiones.",
+GOOD = {"name": "Trend with pause", "idea": "In while the price is above its 10-session average.",
         "entry": "close > sma(close, n) and ret(close, 60) > 0.08", "exit": "close < sma(close, n)", "params": {"n": 10}, "grid": {"n": [5, 10, 20]}}
 
 
@@ -50,7 +50,7 @@ def test_workflow_triggers_only_on_schedule_or_by_hand():
 
 def test_off_switch_does_nothing(capsys):
     assert main([], {"DISCOVERY_ENABLED": "off"}) == 0  # no database URL needed: it never connects
-    assert "no hace nada" in capsys.readouterr().out
+    assert "does nothing" in capsys.readouterr().out
     assert main([], {"DISCOVERY_ENABLED": "OFF "}) == 0
 
 
@@ -68,9 +68,9 @@ def test_formula_outside_the_list_is_rejected_and_logged():
                 "esto no es un objeto"]:
         engine._try(store, 1, ctx, raw, rules.threshold(0), summary)
     assert [x["accepted"] for x in store.trials] == [False, False, False, False]
-    assert "«__import__» no está en la lista permitida" in store.trials[0]["reason"]
-    assert "Carácter no permitido en la fórmula: «.»" in store.trials[1]["reason"]
-    assert "«volume» no es una serie" in store.trials[2]["reason"]
+    assert "\"__import__\" is not in the allowed list" in store.trials[0]["reason"]
+    assert "Character not allowed in the formula: \".\"" in store.trials[1]["reason"]
+    assert "\"volume\" is not an allowed series" in store.trials[2]["reason"]
     assert store.sigs == []
 
 
@@ -106,7 +106,7 @@ def test_reserved_year_is_only_used_for_the_final_exam():
     assert a["metrics"]["devTo"] < a["metrics"]["holdoutFrom"]
     assert a["metrics"]["holdout"] != b["metrics"]["holdout"]  # only the final exam changes
     assert a["accepted"] and not b["accepted"]
-    assert any("año reservado" in r for r in b["reasons"])
+    assert any("holdout year" in r for r in b["reasons"])
 
 
 # --- prueba 4: el umbral sube con el número de señales probadas ----------------------------------------------
@@ -133,9 +133,9 @@ def test_rejection_reasons_read_well():
     dev = {"disqualified": [], "score": 38.8}
     wf = {"metrics": {"totalReturn": 0.0, "sharpe": 0.0}}
     reasons = rules.acceptance_reasons(dev, wf, 0.593, {"totalReturn": 0.0, "maxDrawdown": 0.0}, 0.06, rules.threshold(11))
-    assert reasons[1] == "Puntuación 38,8 por debajo de 53,7."
-    assert reasons[2] == "Sharpe en walk-forward 0,00 por debajo de 0,61."
-    assert all(r.endswith(".") and ",," not in r for r in reasons)
+    assert reasons[1] == "Score 38.8 below 53.7."
+    assert reasons[2] == "Walk-forward Sharpe 0.00 below 0.61."
+    assert all(r.endswith(".") and ".." not in r for r in reasons)
 
 
 # --- pruebas 5 y 6: ciclo de vida ------------------------------------------------------------------------
@@ -147,19 +147,19 @@ def live(days, ret, spy, deg=0.0, dd=0.0):
 def test_testing_needs_min_days_and_beating_spy():
     assert rules.next_status("testing", live(19, 0.10, 0.01), 0) is None  # great, but too early
     to, why = rules.next_status("testing", live(20, 0.03, 0.01), 0)
-    assert to == "active" and "20 días" in why
+    assert to == "active" and "20 days" in why
     to, why = rules.next_status("testing", live(25, 0.01, 0.02), 0)
-    assert to == "retired" and "no supera a SPY" in why
+    assert to == "retired" and "doesn't beat SPY" in why
     to, why = rules.next_status("testing", live(20, 0.03, 0.01, deg=0.08), 0)
-    assert to == "retired" and "peor de lo prometido" in why
+    assert to == "retired" and "worse than promised" in why
     assert rules.next_status("testing", live(30, 0.03, 0.01), rules.MAX_ACTIVE) is None  # waits for a free slot
 
 
 def test_active_is_retired_on_degradation_or_drawdown_with_reason():
     to, why = rules.next_status("active", live(60, 0.02, 0.01, dd=0.16), 3)
-    assert to == "retired" and "Caída en vivo del 16,0 %" in why and "15,0 %" in why
+    assert to == "retired" and "Live drawdown 16.0%" in why and "15.0%" in why
     to, why = rules.next_status("active", live(60, 0.02, 0.01, deg=0.06), 3)
-    assert to == "retired" and "Degradación de +6,0 %" in why
+    assert to == "retired" and "Degradation +6.0%" in why
     assert rules.next_status("active", live(60, 0.02, 0.01, deg=0.01, dd=0.05), 3) is None
 
 
@@ -271,9 +271,9 @@ class FakeLLM:
         self.used += 1
         system = messages[0]["content"]
         self.calls.append(system[:40])
-        if "Resume" in system:
+        if "Summarize" in system:
             return "Hoy se probó una señal."
-        if "Mejora UNA señal" in system:
+        if "Improve ONE active signal" in system:
             return json.dumps({**GOOD, "params": {"n": 12}, "name": "Variación"})
         out, self.proposals = self.proposals, []
         return json.dumps({"proposals": out})
@@ -326,7 +326,7 @@ def test_ai_steps_stop_cleanly_when_the_budget_runs_out():
             raise BudgetExhausted("presupuesto de 60 peticiones agotado")
 
     out = engine.run(store, lambda syms: {s: full[s] for s in syms if s in full}, Broke(), engine.Settings(["SPY", "AAA", "BBB"], 5, 10_000.0))
-    assert "Pasos con IA interrumpidos" in out["ai"] and store.runs[0]["ok"] is True
+    assert "AI steps stopped" in out["ai"] and store.runs[0]["ok"] is True
     assert "portfolio" in out
 
 
@@ -358,13 +358,13 @@ def _trial(label, fam, gap, accepted=False):
 def test_history_marks_exhausted_families_near_misses_and_seed_winners():
     trials = [_trial(f"rsi{i}", "rsi", -0.3) for i in range(learning.EXHAUST_AFTER)] + [_trial("sma", "sma", -0.01), _trial("ok", "rank+ret", 0.1, True)]
     h = learning.build_history(trials, [], [])
-    assert h["familiasAgotadas"] == ["rsi"]
-    assert h["casiPasan"][0]["señal"] == "sma"
-    assert h["ganadoras"][0]["señal"] == "ok" and len(h["ganadoras"]) == 1 + len(learning.SEED_WINNERS)
-    assert h["familias"]["rsi"]["probadas"] == learning.EXHAUST_AFTER
+    assert h["exhaustedFamilies"] == ["rsi"]
+    assert h["nearMisses"][0]["signal"] == "sma"
+    assert h["winners"][0]["signal"] == "ok" and len(h["winners"]) == 1 + len(learning.SEED_WINNERS)
+    assert h["families"]["rsi"]["tested"] == learning.EXHAUST_AFTER
     seed = learning.family(learning.SEED_WINNERS[0])  # rsi+sma: the 50/200 winner's family can always be varied
     h = learning.build_history([_trial(f"t{i}", seed, -0.3) for i in range(learning.EXHAUST_AFTER + 2)], [], [])
-    assert seed not in h["familiasAgotadas"]
+    assert seed not in h["exhaustedFamilies"]
 
 
 def test_exhausted_family_is_rejected_without_raising_the_threshold():
@@ -374,8 +374,8 @@ def test_exhausted_family_is_rejected_without_raising_the_threshold():
     summary = {"tested": []}
     before = store.count_trials()
     engine._try(store, 1, None, {"name": "Otra RSI", "entry": "rsi(close, 3) < 5", "params": {}}, {}, summary,
-                exhausted=set(store.history()["familiasAgotadas"]))
-    assert "Familia agotada" in summary["tested"][0]["reason"] and store.count_trials() == before
+                exhausted=set(store.history()["exhaustedFamilies"]))
+    assert "Exhausted family" in summary["tested"][0]["reason"] and store.count_trials() == before
 
 
 def test_llm_provider_nvidia_by_default_or_local_server():
@@ -417,7 +417,7 @@ def test_fallback_schedule_skips_a_day_already_done_by_the_daily_run():
     settings = engine.Settings(["SPY", "AAA", "BBB"], 0, 10_000.0)
     first = engine.run(store, loader, None, settings, "daily")
     again = engine.run(store, loader, None, settings, "schedule")
-    assert first["runId"] == 1 and again["runId"] is None and "ya tiene" in again["skipped"] and len(store.runs) == 1
+    assert first["runId"] == 1 and again["runId"] is None and "already has" in again["skipped"] and len(store.runs) == 1
     assert engine.run(store, loader, None, settings, "manual")["runId"] == 2  # by hand it always runs
 
 

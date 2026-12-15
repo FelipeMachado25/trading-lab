@@ -64,7 +64,7 @@ export function MarketTab({ refreshKey, onAskAgent }: { refreshKey: number; onAs
   const { marks, setMarks } = useBacktestMarks();
   const markers = useMemo<TradeMarker[]>(() => {
     if (interval !== "1d") return [];
-    const paper: TradeMarker[] = fills.symbol === symbol ? fills.items.map((f) => ({ t: f.t, side: f.side, label: `${f.side === "buy" ? "C" : "V"} ${qtyFmt(f.qty)}` })) : [];
+    const paper: TradeMarker[] = fills.symbol === symbol ? fills.items.map((f) => ({ t: f.t, side: f.side, label: `${f.side === "buy" ? "B" : "S"} ${qtyFmt(f.qty)}` })) : [];
     const bt: TradeMarker[] = (marks?.trades ?? []).filter((x) => x.symbol === symbol).flatMap((x) => [
       { t: x.entry, side: "buy" as const, kind: "backtest" as const, label: "BT" },
       ...(x.open ? [] : [{ t: x.exit, side: "sell" as const, kind: "backtest" as const, label: "BT" }]),
@@ -78,7 +78,7 @@ export function MarketTab({ refreshKey, onAskAgent }: { refreshKey: number; onAs
     setListError(null);
     const r = await fetch("/api/trading/watchlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol: adding }) });
     const body = await r.json();
-    if (!r.ok) return setListError(body.error ?? "No se pudo añadir");
+    if (!r.ok) return setListError(body.error ?? "Could not add it");
     setSymbols(body.symbols);
     setAdding("");
   }
@@ -108,16 +108,16 @@ export function MarketTab({ refreshKey, onAskAgent }: { refreshKey: number; onAs
                 >
                   <span>{s}</span>
                   <span className={ch == null ? "text-muted" : ch >= 0 ? "text-accent" : "text-[#ff5c5c]"}>
-                    {ch == null ? "—" : `${ch >= 0 ? "+" : "−"}${Math.abs(ch).toFixed(1).replace(".", ",")} %`}
+                    {ch == null ? "—" : `${ch >= 0 ? "+" : "−"}${Math.abs(ch).toFixed(1)}%`}
                   </span>
                 </button>
-                <button onClick={() => remove(s)} aria-label={`Quitar ${s}`} className="hidden px-1 text-[11px] text-[#555] hover:text-[#ff5c5c] md:group-hover:block">×</button>
+                <button onClick={() => remove(s)} aria-label={`Remove ${s}`} className="hidden px-1 text-[11px] text-[#555] hover:text-[#ff5c5c] md:group-hover:block">×</button>
               </li>
             );
           })}
         </ul>
         <form onSubmit={add} className="mt-2 flex gap-1">
-          <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Añadir (p. ej. TSLA)" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[12px] outline-none focus:border-[#3d4a1c]" />
+          <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Add (e.g. TSLA)" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[12px] outline-none focus:border-[#3d4a1c]" />
           <button className="rounded-lg bg-[#1a1a1a] px-2 font-mono text-[12px] text-accent">+</button>
         </form>
         {listError && <p className="mt-1 px-1 text-[11px] text-warn">{listError}</p>}
@@ -126,7 +126,7 @@ export function MarketTab({ refreshKey, onAskAgent }: { refreshKey: number; onAs
       <section className="min-w-0 rounded-2xl border border-border bg-surface p-3 md:p-4">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="font-mono text-lg font-semibold">{symbol}</h2>
-          {last && <span className="font-mono text-sm text-[#d4d4d4]">{last.c.toLocaleString("es-ES", { maximumFractionDigits: 2 })}</span>}
+          {last && <span className="font-mono text-sm text-[#d4d4d4]">{last.c.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>}
           <div className="flex rounded-lg border border-border p-0.5">
             {(["1d", "1h"] as const).map((iv) => (
               <button key={iv} onClick={() => setInterval(iv)} className={`rounded-md px-2.5 py-1 font-mono text-[11px] ${iv === interval ? "bg-[#1f1f1f] text-foreground" : "text-muted"}`}>
@@ -140,22 +140,22 @@ export function MarketTab({ refreshKey, onAskAgent }: { refreshKey: number; onAs
             <span className="text-[#9c7cff]">SMA 200</span>
             <span className="text-[#e8e8e8]">RSI 14</span>
           </div>
-          <button onClick={() => { setDraft({ question: `Lee el gráfico diario de ${symbol}: tendencia, medias móviles, RSI y qué riesgos ves, explicado para principiante.`, symbol }); onAskAgent(); }}
+          <button onClick={() => { setDraft({ question: `Read the daily chart of ${symbol}: trend, moving averages, RSI and the risks you see, explained for a beginner.`, symbol }); onAskAgent(); }}
             className="rounded-lg border border-accent/40 px-2.5 py-1 font-mono text-[11px] text-accent hover:bg-accent/10">
-            Pregúntale al agente
+            Ask the agent
           </button>
           <span className="ml-auto font-mono text-[10px] text-muted">
-            {loading ? "Cargando…" : data?.meta.checked_at ? `Datos ${formatAge(data.meta.checked_at)}` : ""}
+            {loading ? "Loading…" : data?.meta.checked_at ? `Data ${formatAge(data.meta.checked_at)}` : ""}
           </span>
         </div>
 
         {marks && (
           <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#5ab0ff]/30 bg-[#5ab0ff]/10 px-3 py-2 text-[12px] text-[#9cd0ff]">
             <span>
-              Flechas azules y naranjas: operaciones del backtest de <b>{marks.label}</b> en {symbol}
-              {marks.trades.some((x) => x.symbol === symbol) ? "" : " (ninguna en este símbolo)"}.
+              Blue and orange arrows: backtest trades of <b>{marks.label}</b> on {symbol}
+              {marks.trades.some((x) => x.symbol === symbol) ? "" : " (none on this symbol)"}.
             </span>
-            <button onClick={() => setMarks(null)} className="ml-auto font-mono text-[11px] underline">Quitar</button>
+            <button onClick={() => setMarks(null)} className="ml-auto font-mono text-[11px] underline">Clear</button>
           </p>
         )}
         {notice && <p className="mb-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[12px] text-warn">{notice}</p>}
@@ -164,11 +164,11 @@ export function MarketTab({ refreshKey, onAskAgent }: { refreshKey: number; onAs
         {data && data.bars.length ? (
           <PriceChart data={data} markers={markers} />
         ) : (
-          <div className="flex h-[420px] items-center justify-center text-sm text-muted">{loading ? "Cargando velas…" : "Sin datos para este símbolo."}</div>
+          <div className="flex h-[420px] items-center justify-center text-sm text-muted">{loading ? "Loading candles…" : "No data for this symbol."}</div>
         )}
 
         <p className="mt-2 text-right font-mono text-[10px] text-[#555]">
-          Gráficos por <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-muted">TradingView</a> Lightweight Charts™
+          Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-muted">TradingView</a> Lightweight Charts™
         </p>
 
         <div className="mt-3">

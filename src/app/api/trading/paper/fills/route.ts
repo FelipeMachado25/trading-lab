@@ -9,6 +9,6 @@ export async function GET(req: Request) {
   const deny = await denyUnlessAllowed();
   if (deny) return deny;
   const symbol = normalizeSymbol(new URL(req.url).searchParams.get("symbol"));
-  if (!symbol) return NextResponse.json({ error: "Símbolo no válido." }, { status: 400 });
+  if (!symbol) return NextResponse.json({ error: "Invalid symbol." }, { status: 400 });
   return NextResponse.json({ fills: await withTx((c) => symbolFills(c, symbol)) });
 }

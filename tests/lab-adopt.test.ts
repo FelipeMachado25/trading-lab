@@ -13,16 +13,16 @@ describe("adoptar en simulación (fase 3)", () => {
     expect(adoptionBlocker(base)).toBeNull();
   });
   it("blocks one that does not beat SPY out of sample", () => {
-    expect(adoptionBlocker({ ...base, beatsBenchmarkOos: false })).toMatch(/no supera a SPY/);
+    expect(adoptionBlocker({ ...base, beatsBenchmarkOos: false })).toMatch(/does not beat SPY/);
   });
   it("blocks a disqualified one and says why, in Spanish", () => {
     const msg = adoptionBlocker({ ...base, disqualified: [{ code: "max_drawdown", value: 0.345, limit: 0.2 }, { code: "few_trades", value: 12, limit: 20 }] });
-    expect(msg).toBe("Cruce de medias está descalificada: caída máxima del 34,5 % (límite 20,0 %) y solo 12 operaciones (mínimo 20).");
+    expect(msg).toBe("Cruce de medias is disqualified: max drawdown 34.5% (limit 20.0%) and only 12 trades (minimum 20).");
   });
   it("blocks an unknown strategy", () => {
-    expect(adoptionBlocker(undefined)).toMatch(/no está/);
+    expect(adoptionBlocker(undefined)).toMatch(/is not in the latest/);
   });
   it("describes each disqualification", () => {
-    expect(describeDisqualification({ code: "few_trades", value: 3, limit: 20 })).toBe("solo 3 operaciones (mínimo 20)");
+    expect(describeDisqualification({ code: "few_trades", value: 3, limit: 20 })).toBe("only 3 trades (minimum 20)");
   });
 });

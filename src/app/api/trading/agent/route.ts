@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     }, pub.model ?? "none");
     return NextResponse.json({ reply, usage: await usage() }, noStore);
   } catch (e) {
-    const err = e instanceof AgentError ? e : new AgentError("unavailable", "El agente no está disponible ahora mismo.");
+    const err = e instanceof AgentError ? e : new AgentError("unavailable", "The agent is not available right now.");
     if (!(e instanceof AgentError)) console.error("agent", e);
     const status = err.kind === "unavailable" ? 503 : 429;
     return NextResponse.json({ error: err.message, kind: err.kind, usage: await usage().catch(() => null) }, { status, ...noStore });

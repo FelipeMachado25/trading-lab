@@ -23,42 +23,42 @@ describe("explicaciones del laboratorio", () => {
 
   it("explains not beating SPY with the real numbers", () => {
     expect(explainVerdict(base, bench)).toEqual([
-      "Con datos nuevos (fuera de muestra) ganó un 8,8 %, mientras que SPY sin hacer nada ganó un 22,8 %. Si no gana a simplemente comprar SPY, no compensa.",
+      "On new data (out of sample) it made 8.8%, while SPY doing nothing made 22.8%. If it doesn't beat simply buying SPY, it isn't worth it.",
     ]);
   });
 
   it("explains a drawdown disqualification in dollars, and that beating SPY is not enough", () => {
     const r = { ...base, beatsBenchmarkOos: true, metrics: seg(0.5, 0.45, 0.39), disqualified: [{ code: "max_drawdown" as const, value: 0.371, limit: 0.2 }] };
     const lines = explainVerdict(r, bench);
-    expect(lines[0]).toContain("perder un 37,1 %");
-    expect(lines[0]).toContain("62.900 $");
-    expect(lines[1]).toContain("sí ganó a SPY (39,0 % frente a 22,8 %)");
+    expect(lines[0]).toContain("down 37.1%");
+    expect(lines[0]).toContain("$62,900");
+    expect(lines[1]).toContain("did beat SPY (39.0% vs 22.8%)");
   });
 
   it("explains too few trades", () => {
     const r = { ...base, disqualified: [{ code: "few_trades" as const, value: 5, limit: 20 }] };
-    expect(explainVerdict(r, bench)[0]).toMatch(/^Solo hizo 5 operaciones/);
+    expect(explainVerdict(r, bench)[0]).toMatch(/^It made only 5 trades/);
   });
 
   it("flags a big in-sample vs out-of-sample gap", () => {
     const r = { ...base, metrics: seg(0.3, 0.05, 0.088) };
-    expect(explainVerdict(r, bench).at(-1)).toContain("30,0 % frente a 5,0 %");
+    expect(explainVerdict(r, bench).at(-1)).toContain("30.0% vs 5.0%");
   });
 
   it("says when it can be adopted", () => {
     const r = { ...base, beatsBenchmarkOos: true, adoptable: true, metrics: seg(0.12, 0.11, 0.3) };
-    expect(explainVerdict(r, bench)[0]).toMatch(/^Pasa los filtros/);
+    expect(explainVerdict(r, bench)[0]).toMatch(/^It passes the filters/);
   });
 
   it("uses the walk-forward test windows once they exist", () => {
     const wf = { windows: [], metrics: m(0.04, 0.15), currentParams: {}, testDays: 600 };
     const lines = explainVerdict({ ...base, walkForward: wf, beatsBenchmarkWf: false }, bench, { totalReturn: 0.62 });
-    expect(lines[0]).toBe("En las ventanas de prueba del walk-forward (datos que no usó para elegir sus parámetros) ganó un 15,0 %, mientras que SPY sin hacer nada ganó un 62,0 %. Si no gana a simplemente comprar SPY, no compensa.");
+    expect(lines[0]).toBe("In the walk-forward test windows (data it did not use to pick its parameters) it made 15.0%, while SPY doing nothing made 62.0%. If it doesn't beat simply buying SPY, it isn't worth it.");
   });
 
   it("explains a degradation penalty", () => {
     const lines = explainVerdict({ ...base, penalty: 6, degradation: { runs: 2, avgDegradation: 0.03, penalty: 6 } }, bench);
-    expect(lines.at(-1)).toBe("Pierde 6 puntos porque en torneos anteriores rindió de media un 3,0 % peor de lo que prometía (degradación).");
+    expect(lines.at(-1)).toBe("It loses 6 points because in earlier tournaments it did on average 3.0% worse than it promised (degradation).");
   });
 
   it("glossary covers every ranking column", () => {

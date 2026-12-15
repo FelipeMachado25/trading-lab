@@ -11,8 +11,8 @@ from .base import Strategy, hysteresis, month_starts
 
 class BuyAndHold(Strategy):
     name = "BuyAndHold"
-    label = "Comprar y mantener"
-    description = "Compra al principio y no vende nunca. Es la referencia."
+    label = "Buy and hold"
+    description = "Buys at the start and never sells. The benchmark."
 
     def signal(self, close):
         return pd.Series(1.0, index=close.index)
@@ -20,8 +20,8 @@ class BuyAndHold(Strategy):
 
 class SmaCross(Strategy):
     name = "SmaCross"
-    label = "Cruce de medias"
-    description = "Dentro mientras la media rápida está por encima de la lenta; fuera cuando cruza hacia abajo."
+    label = "Moving-average cross"
+    description = "In while the fast average is above the slow one; out when it crosses below."
     params = {"fast": 20, "slow": 50}
     grid = {"fast": [10, 20, 50], "slow": [50, 100, 200]}
 
@@ -37,8 +37,8 @@ class SmaCross(Strategy):
 
 class RsiMeanReversion(Strategy):
     name = "RsiMeanReversion"
-    label = "RSI: reversión a la media"
-    description = "Compra cuando el RSI cae por debajo del nivel bajo y vende cuando supera el nivel alto."
+    label = "RSI mean reversion"
+    description = "Buys when the RSI drops below the low level and sells above the high level."
     params = {"period": 14, "low": 30, "high": 70}
     grid = {"period": [7, 14], "low": [25, 30, 35], "high": [65, 70, 75]}
 
@@ -49,8 +49,8 @@ class RsiMeanReversion(Strategy):
 
 class MacdTrend(Strategy):
     name = "MacdTrend"
-    label = "Tendencia MACD"
-    description = "Dentro mientras la línea MACD está por encima de su línea de señal."
+    label = "MACD trend"
+    description = "In while the MACD line is above its signal line."
     params = {"fast": 12, "slow": 26, "signal": 9}
     grid = {"fast": [8, 12], "slow": [26, 35], "signal": [9, 12]}
 
@@ -67,8 +67,8 @@ class MacdTrend(Strategy):
 
 class BollingerReversion(Strategy):
     name = "BollingerReversion"
-    label = "Bandas de Bollinger: reversión"
-    description = "Compra cuando el precio cierra por debajo de la banda inferior y vende al volver a la media."
+    label = "Bollinger band reversion"
+    description = "Buys when the price closes below the lower band and sells back at the average."
     params = {"period": 20, "k": 2.0}
     grid = {"period": [10, 20, 30], "k": [1.5, 2.0, 2.5]}
 
@@ -81,7 +81,7 @@ class BollingerReversion(Strategy):
 class Momentum12_1(Strategy):
     name = "Momentum12_1"
     label = "Momentum 12-1"
-    description = "Cada mes compra, a partes iguales, los activos con mejor rentabilidad de 12 meses sin contar el último."
+    description = "Each month buys, in equal parts, the assets with the best 12-month return, skipping the last month."
     params = {"lookback": 252, "skip": 21, "top": 3}
     grid = {"lookback": [126, 252], "skip": [0, 21], "top": [2, 3, 5]}
     portfolio = True
@@ -102,8 +102,8 @@ class Momentum12_1(Strategy):
 
 class DualMomentum(Strategy):
     name = "DualMomentum"
-    label = "Momentum dual"
-    description = "Cada mes elige el activo con mejor rentabilidad de 12 meses; si es negativa, se queda en efectivo."
+    label = "Dual momentum"
+    description = "Each month picks the asset with the best 12-month return; if it is negative, stays in cash."
     params = {"lookback": 252}
     grid = {"lookback": [126, 189, 252]}
     portfolio = True

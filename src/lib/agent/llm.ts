@@ -38,7 +38,7 @@ const MAX_RETRY_AFTER_MS = 15_000;
 export async function complete(p: Provider, messages: ChatMessage[], deps: LlmDeps, maxTokens = 1_500): Promise<LlmAnswer> {
   for (let attempt = 0; ; attempt++) {
     if (p.takeSlot && !(await p.takeSlot())) {
-      throw new AgentError("rate_limited", "Se han usado las 30 peticiones del último minuto. Espera unos segundos y vuelve a preguntar.");
+      throw new AgentError("rate_limited", "The 30 requests of the last minute are used up. Wait a few seconds and ask again.");
     }
     let res: Response;
     const t0 = Date.now();
@@ -54,19 +54,19 @@ export async function complete(p: Provider, messages: ChatMessage[], deps: LlmDe
       const timedOut = err?.name === "TimeoutError" || err?.name === "AbortError";
       console.warn(`[agent] ${p.name} ${p.model} fetch failed after ${Date.now() - t0} ms: ${err?.name} ${err?.message} ${err?.cause?.code ?? ""} ${err?.cause?.message ?? ""}`);
       throw new AgentError("unavailable", timedOut
-        ? `${label(p)} tardó más de ${Math.round(p.timeoutMs / 1000)} s en responder.`
-        : `${label(p)} no responde.`);
+        ? `${label(p)} took more than ${Math.round(p.timeoutMs / 1000)} s to answer.`
+        : `${label(p)} is not responding.`);
     }
     if (!res.ok) console.warn(`[agent] ${p.name} ${p.model} HTTP ${res.status} after ${Date.now() - t0} ms`);
     if (res.ok) {
       const body = await res.json().catch(() => null);
       const text = body?.choices?.[0]?.message?.content;
-      if (typeof text !== "string" || !text.trim()) throw new AgentError("unavailable", `${label(p)} devolvió una respuesta vacía.`);
+      if (typeof text !== "string" || !text.trim()) throw new AgentError("unavailable", `${label(p)} returned an empty answer.`);
       return { text: cleanAnswer(text), provider: p.name, model: p.model };
     }
     if (!RETRYABLE.has(res.status) || attempt >= RETRY_DELAYS_MS.length) {
-      if (res.status === 429) throw new AgentError("saturated", `${label(p)} sigue saturado tras ${RETRY_DELAYS_MS.length} reintentos. Prueba dentro de un minuto.`);
-      throw new AgentError("unavailable", `${label(p)} respondió con un error (${res.status}).`);
+      if (res.status === 429) throw new AgentError("saturated", `${label(p)} is still overloaded after ${RETRY_DELAYS_MS.length} retries. Try again in a minute.`);
+      throw new AgentError("unavailable", `${label(p)} answered with an error (${res.status}).`);
     }
     const retryAfter = Number(res.headers.get("retry-after")) * 1000;
     await deps.sleep(Math.min(MAX_RETRY_AFTER_MS, Math.max(RETRY_DELAYS_MS[attempt], Number.isFinite(retryAfter) ? retryAfter : 0)));
@@ -75,19 +75,19 @@ export async function complete(p: Provider, messages: ChatMessage[], deps: LlmDe
 
 /** Tries each provider in order (Hermes first when configured, then NVIDIA). */
 export async function completeWithFallback(providers: Provider[], messages: ChatMessage[], deps: LlmDeps, maxTokens?: number): Promise<LlmAnswer> {
-  if (!providers.length) throw new AgentError("unavailable", "Agente no disponible: configura NVIDIA_API_KEY o un modelo local (LLM_BASE_URL y LLM_MODEL).");
+  if (!providers.length) throw new AgentError("unavailable", "Agent unavailable: set NVIDIA_API_KEY or a local model (LLM_BASE_URL and LLM_MODEL).");
   let last: AgentError | null = null;
   for (const p of providers) {
     try {
       return await complete(p, messages, deps, maxTokens);
     } catch (e) {
-      last = e instanceof AgentError ? e : new AgentError("unavailable", `${label(p)} falló.`);
+      last = e instanceof AgentError ? e : new AgentError("unavailable", `${label(p)} failed.`);
     }
   }
-  throw new AgentError(last!.kind, providers.length > 1 ? `Agente no disponible. ${last!.message}` : last!.message);
+  throw new AgentError(last!.kind, providers.length > 1 ? `Agent unavailable. ${last!.message}` : last!.message);
 }
 
-const label = (p: Provider) => (p.name === "nvidia" ? "NVIDIA" : p.name === "local" ? "El modelo local" : "Hermes");
+const label = (p: Provider) => (p.name === "nvidia" ? "NVIDIA" : p.name === "local" ? "The local model" : "Hermes");
 
 /** Some reasoning models leak <think> blocks into the content. */
 export function cleanAnswer(text: string): string {

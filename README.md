@@ -1,7 +1,7 @@
 # Trading Lab
 
 > [!WARNING]
-> **Educational, simulation only, not financial advice.** No real money and no real orders, ever. Past or simulated results do not predict future returns.
+> **Simulation only — not financial advice.** Educational project: no real money and no real orders, ever. Past or simulated results do not predict future returns.
 
 **A personal lab to learn trading without risking a cent.** Market data, a paper portfolio, a strategy tournament
 that refuses to fool itself, a daily journal of *promised vs. real*, and an AI agent that explains, proposes
@@ -9,7 +9,6 @@ strategies, tests them on the spot, and keeps discovering new ones on its own.
 
 Self-hosted: download it, run it on your computer, bring your own model (NVIDIA's free Nemotron or one running at home).
 
-The interface is in Spanish; the code and docs are in English.
 
 ![Market tab](docs/screenshots/market.png)
 
@@ -17,12 +16,12 @@ The interface is in Spanish; the code and docs are in English.
 
 | Tab | What you do there |
 |---|---|
-| **Mercado** (Market) | Candles, volume, SMA 20/50/200 and RSI 14 on TradingView Lightweight Charts. A watchlist for US and European tickers, and paper buy/sell orders. |
-| **Cartera** (Portfolio) | Your simulated account: positions, realized/unrealized P&L, equity curve against SPY with the same capital, and history. Orders fill at the next open with commission and slippage. |
-| **Laboratorio** (Lab) | A tournament of strategies (momentum, trend, mean reversion, buy & hold…) scored out of sample with walk-forward, always against SPY. Adopt the winner, or run your own formula. |
-| **Diario** (Journal) | Every day, what the backtest *promised* vs. what *actually happened* for the strategy you adopted. It shows when a strategy starts to break. |
-| **Agente** (Agent) | Ask anything about the market or your data, with optional web search. It proposes strategies in a small, safe formula language, and the lab tests them right there. |
-| **Descubrimiento** (Discovery) | An engine that runs every weekday by itself. It proposes signals, validates them, promotes the ones that hold up into its own paper portfolio, and retires those that degrade. |
+| **Market** | Candles, volume, SMA 20/50/200 and RSI 14 on TradingView Lightweight Charts. A watchlist for US and European tickers, and paper buy/sell orders. |
+| **Portfolio** | Your simulated account: positions, realized/unrealized P&L, equity curve against SPY with the same capital, and history. Orders fill at the next open with a fee and slippage. |
+| **Lab** | A tournament of strategies (momentum, trend, mean reversion, buy & hold…) scored out of sample with walk-forward, always against SPY. Adopt the winner, or run your own formula. |
+| **Journal** | Every day, what the backtest *promised* vs. what *actually happened* for the strategy you adopted. It shows when a strategy starts to break. |
+| **Agent** | Ask anything about the market or your data, with optional web search. It proposes strategies in a small, safe formula language, and the lab tests them right there. |
+| **Agent → Discovery** | An engine that runs every weekday by itself. It proposes signals, validates them, promotes the ones that hold up into its own paper portfolio, and retires those that degrade. |
 
 ![Lab tab](docs/screenshots/lab.png)
 
@@ -87,7 +86,7 @@ npm run dev:all                 # Python API + web on http://localhost:3000
 
 Then:
 
-1. Open **Laboratorio** and press *Ejecutar torneo*. This downloads 5 years of data and ranks the strategies.
+1. Open **Lab** and press *Run tournament*. This downloads 5 years of data and ranks the strategies.
 2. Load each day's data and the journal with `npm run daily`, either by hand or scheduled with cron or launchd after the US close.
 3. Run the discovery engine with `npm run discovery`. It can also run on GitHub Actions; see `.github/workflows/discovery.yml`.
 

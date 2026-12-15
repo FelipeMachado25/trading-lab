@@ -22,7 +22,7 @@ export function DrawdownChart({ equity }: { equity: [string, number][] }) {
     });
     chart.addSeries(AreaSeries, {
       lineColor: "#ff5c5c", topColor: "rgba(255,92,92,0.05)", bottomColor: "rgba(255,92,92,0.35)", lineWidth: 1,
-      priceFormat: { type: "custom", formatter: (x: number) => `${x.toFixed(1)} %` },
+      priceFormat: { type: "custom", formatter: (x: number) => `${x.toFixed(1)}%` },
     }).setData(data);
     chart.timeScale().fitContent();
     return () => chart.remove();

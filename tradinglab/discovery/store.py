@@ -65,8 +65,8 @@ class MemoryStore:
     def history(self):
         trials = [t for t in reversed(self.trials) if t["key"]][:300]
         return build_history(trials,
-                             [{"señal": s["label"], "motivo": s["reason"]} for s in self.sigs if s["status"] == "retired"][-10:],
-                             [{"señal": s["label"], "entry": s["spec"]["entry"], "vivo": s["live"]} for s in self.sigs if s["status"] == "active"])
+                             [{"signal": s["label"], "reason": s["reason"]} for s in self.sigs if s["status"] == "retired"][-10:],
+                             [{"signal": s["label"], "entry": s["spec"]["entry"], "live": s["live"]} for s in self.sigs if s["status"] == "active"])
 
     def allocation(self):
         return self.alloc
@@ -168,8 +168,8 @@ class PgStore:
         retired = self.c.execute("select label, reason from signals where status = 'retired' order by status_at desc limit 10").fetchall()
         active = self.c.execute("select label, spec->>'entry', live from signals where status = 'active'").fetchall()
         return build_history([{"label": a, "accepted": b, "reason": c, "family": d, "spec": e, "metrics": f} for a, b, c, d, e, f in trials],
-                             [{"señal": a, "motivo": b} for a, b in retired],
-                             [{"señal": a, "entry": b, "vivo": c} for a, b, c in active])
+                             [{"signal": a, "reason": b} for a, b in retired],
+                             [{"signal": a, "entry": b, "live": c} for a, b, c in active])
 
     def allocation(self):
         row = self._one("select allocation, allocated_at from agent_portfolio where id = 1")

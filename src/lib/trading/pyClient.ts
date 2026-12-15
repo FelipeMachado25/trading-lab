@@ -7,7 +7,7 @@ let cached: { token: string; exp: number } | null = null;
 async function token(force = false): Promise<string> {
   if (!force && cached && cached.exp * 1000 - Date.now() > 60_000) return cached.token;
   const r = await fetch("/api/trading/token", { cache: "no-store" });
-  if (!r.ok) throw new Error("No se pudo autorizar la consulta de datos");
+  if (!r.ok) throw new Error("Could not authorize the data request");
   cached = await r.json();
   return cached!.token;
 }
@@ -24,13 +24,13 @@ async function pyGet<T>(path: string, timeoutMs = 60_000, init: { method?: strin
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       });
       if (r.status === 401 && !force) continue;
-      if (!r.ok) throw new Error(`Error ${r.status} al pedir datos`);
+      if (!r.ok) throw new Error(`Error ${r.status} while loading data`);
       return (await r.json()) as T;
     } finally {
       clearTimeout(t);
     }
   }
-  throw new Error("No autorizado");
+  throw new Error("Not authorized");
 }
 
 export interface Bar { t: string | number; o: number; h: number; l: number; c: number; v: number }
@@ -74,3 +74,19 @@ export interface ProposalVerdict {
 export const labProposals = (runId: number, proposals: unknown[], source: "agent" | "manual") =>
   pyGet<{ runId: number; results: ProposalVerdict[]; ignored: number; max: number; thresholds: { minScore: number; minWfSharpe: number } }>(
     "/api/py/lab/proposals", 280_000, { method: "POST", body: { run_id: runId, proposals, source } });
+
+export interface ReplayMetrics {
+  start: number; end: number; totalReturn: number; cagr: number; maxDrawdown: number; volatility: number; sharpe: number;
+  timeInvested: number; trades: number; fees: number; slippage: number; costs: number;
+}
+export interface ReplayStrategy {
+  key: "spy" | "watchlist" | "accepted" | "nearMiss"; label: string; description: string; metrics: ReplayMetrics;
+  equity: [string, number][]; drawdown: [string, number][]; params?: { from: string; params: Record<string, number> }[];
+}
+export interface ReplayResponse {
+  label: string; asOf: string; start: string; end: string; capital: number; returns: string;
+  costs: { feePerOrder: number; slippage: number }; strategies: ReplayStrategy[]; insights: string[];
+  method: string; plainSpy: number; footnote: string; tableNote: string;
+}
+/** Historical replay of four strategies (read-only). The first call computes it on the server (up to ~1 min). */
+export const getReplay = () => pyGet<ReplayResponse>("/api/py/replay", 240_000);

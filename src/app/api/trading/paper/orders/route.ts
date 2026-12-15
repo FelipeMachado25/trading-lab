@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   if (deny) return deny;
   const b = await req.json().catch(() => ({}));
   const symbol = normalizeSymbol(b?.symbol);
-  if (!symbol) return NextResponse.json({ error: "Símbolo no válido." }, { status: 400 });
+  if (!symbol) return NextResponse.json({ error: "Invalid symbol." }, { status: 400 });
   const res = await withTx((c) =>
     placeOrder(c, {
       symbol,
@@ -28,7 +28,7 @@ export async function DELETE(req: Request) {
   const deny = await denyUnlessAllowed();
   if (deny) return deny;
   const id = Number(new URL(req.url).searchParams.get("id"));
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "Orden no válida." }, { status: 400 });
+  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "Invalid order." }, { status: 400 });
   const ok = await withTx((c) => cancelOrder(c, id));
-  return ok ? NextResponse.json({ ok }) : NextResponse.json({ error: "La orden ya no está pendiente." }, { status: 409 });
+  return ok ? NextResponse.json({ ok }) : NextResponse.json({ error: "The order is no longer pending." }, { status: 409 });
 }

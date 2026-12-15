@@ -38,7 +38,7 @@ export function usePaper() {
 
 async function getAccount(): Promise<PaperSummary> {
   const r = await fetch("/api/trading/paper/account?curve=1", { cache: "no-store" });
-  if (!r.ok) throw new Error("No se pudo leer la cartera");
+  if (!r.ok) throw new Error("Could not load the portfolio");
   return r.json();
 }
 
@@ -80,7 +80,7 @@ export function PaperProvider({ refreshKey, children }: { refreshKey: number; ch
   return <PaperCtx.Provider value={{ summary, syncing, error, version, sync }}>{children}</PaperCtx.Provider>;
 }
 
-const usd = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : `${usd.format(x)} $`);
-export const signedMoney = (x: number) => `${x >= 0 ? "+" : "−"}${usd.format(Math.abs(x))} $`;
-export const qtyFmt = (q: number) => q.toLocaleString("es-ES", { maximumFractionDigits: 4 });
+const usd = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : `$${usd.format(x)}`);
+export const signedMoney = (x: number) => `${x >= 0 ? "+" : "−"}$${usd.format(Math.abs(x))}`;
+export const qtyFmt = (q: number) => q.toLocaleString("en-US", { maximumFractionDigits: 4 });

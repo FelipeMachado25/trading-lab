@@ -29,12 +29,12 @@ export async function lastWorkflowRun(cfg: GithubConfig, fetchImpl: typeof fetch
 export async function dispatchDiscovery(cfg: GithubConfig, fetchImpl: typeof fetch = fetch, trigger: "manual" | "daily" = "manual"): Promise<{ ok: true } | { error: string; status: number }> {
   if (!cfg.token || !cfg.repo) return { error: "Faltan GITHUB_DISPATCH_TOKEN o GITHUB_DISCOVERY_REPO.", status: 503 };
   const last = await lastWorkflowRun(cfg, fetchImpl).catch(() => null);
-  if (last && (last.status === "queued" || last.status === "in_progress")) return { error: "Ya hay una ejecución en marcha.", status: 409 };
+  if (last && (last.status === "queued" || last.status === "in_progress")) return { error: "A run is already in progress.", status: 409 };
   const r = await fetchImpl(`https://api.github.com/repos/${cfg.repo}/actions/workflows/${cfg.workflow}/dispatches`, {
     method: "POST",
     headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
     body: JSON.stringify({ ref: cfg.ref, inputs: { trigger } }),
     signal: AbortSignal.timeout(10_000),
   });
-  return r.status === 204 ? { ok: true } : { error: `GitHub respondió ${r.status}.`, status: 502 };
+  return r.status === 204 ? { ok: true } : { error: `GitHub answered ${r.status}.`, status: 502 };
 }

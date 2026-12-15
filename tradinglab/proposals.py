@@ -33,30 +33,30 @@ def thresholds_from_env(env=os.environ) -> dict:
 
 
 def _pct(x: float) -> str:
-    return f"{'+' if x >= 0 else '−'}{abs(x) * 100:.1f} %".replace(".", ",")
+    return f"{'+' if x >= 0 else '−'}{abs(x) * 100:.1f}%"
 
 
 def _num1(x: float) -> str:
-    return f"{x:.1f}".replace(".", ",")
+    return f"{x:.1f}"
 
 
 def _num(x: float) -> str:
-    return f"{x:.2f}".replace(".", ",")
+    return f"{x:.2f}"
 
 
 def acceptance(result: dict, wf: dict, spy_wf_total: float, th: dict) -> list[str]:
     """Reasons it is NOT accepted (empty list = accepted)."""
     reasons = []
     for d in result["disqualified"]:
-        reasons.append(f"Descalificada: caída máxima del {_num1(abs(d['value']) * 100)} % (límite {d['limit'] * 100:.0f} %)."
-                       if d["code"] == "max_drawdown" else f"Descalificada: solo {d['value']} operaciones en 5 años (mínimo {d['limit']}).")
+        reasons.append(f"Disqualified: max drawdown {_num1(abs(d['value']) * 100)}% (limit {d['limit'] * 100:.0f}%)."
+                       if d["code"] == "max_drawdown" else f"Disqualified: only {d['value']} trades in 5 years (minimum {d['limit']}).")
     wf_total = wf["metrics"]["totalReturn"]
     if wf_total <= spy_wf_total:
-        reasons.append(f"No gana a SPY en las ventanas de prueba del walk-forward ({_pct(wf_total)} frente a {_pct(spy_wf_total)}).")
+        reasons.append(f"Doesn't beat SPY in the walk-forward test windows ({_pct(wf_total)} vs {_pct(spy_wf_total)}).")
     if result["score"] < th["minScore"]:
-        reasons.append(f"Puntuación {_num(result['score'])} por debajo del umbral de {th['minScore']:g}.")
+        reasons.append(f"Score {_num(result['score'])} below the threshold of {th['minScore']:g}.")
     if wf["metrics"]["sharpe"] < th["minWfSharpe"]:
-        reasons.append(f"Sharpe en walk-forward {_num(wf['metrics']['sharpe'])} por debajo del mínimo de {_num(th['minWfSharpe'])}.")
+        reasons.append(f"Walk-forward Sharpe {_num(wf['metrics']['sharpe'])} below the minimum of {_num(th['minWfSharpe'])}.")
     return reasons
 
 
@@ -87,14 +87,14 @@ def evaluate_proposals(window, payload: dict, store, run_id: int, proposals: lis
 
     out = []
     for raw in batch:
-        label = str(raw.get("name") or "(sin nombre)")[:60] if isinstance(raw, dict) else "(sin nombre)"
+        label = str(raw.get("name") or "(no name)")[:60] if isinstance(raw, dict) else "(no name)"
         rec = {"source": source, "runId": run_id, "label": label, "status": "invalid", "reasons": [], "spec": _raw_for_storage(raw),
                "formulaKey": None, "result": None}
         try:
             spec = validate(raw)
             rec.update(label=spec["name"], spec=spec, formulaKey=key(spec))
             if rec["formulaKey"] in seen:
-                rec["reasons"] = [f"Ya se probó esta misma fórmula con estos parámetros (propuesta #{seen[rec['formulaKey']]})."]
+                rec["reasons"] = [f"This exact formula with these parameters was already tested (proposal #{seen[rec['formulaKey']]})."]
             else:
                 cls = formula_class(spec, "candidate")
                 r = evaluate_strategy(cls(), opens, closes, traded, costs, split_ts, bench_oos)
@@ -109,7 +109,7 @@ def evaluate_proposals(window, payload: dict, store, run_id: int, proposals: lis
         except FormulaError as e:
             rec["reasons"] = [str(e)]
         except (ValueError, ZeroDivisionError, OverflowError) as e:  # numeric trouble while evaluating a valid formula
-            rec["reasons"] = [f"No se pudo evaluar: {str(e)[:160]}"]
+            rec["reasons"] = [f"Could not be evaluated: {str(e)[:160]}"]
         rec["id"], rec["name"] = store.save_proposal(rec)
         if rec["formulaKey"] and rec["status"] != "invalid":
             seen[rec["formulaKey"]] = rec["id"]

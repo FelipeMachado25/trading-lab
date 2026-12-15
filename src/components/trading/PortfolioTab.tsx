@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { EquityChart } from "./EquityChart";
+import { ReplayView } from "./ReplayView";
 import { money, qtyFmt, signedMoney, usePaper, type PaperOrder } from "./paper";
 
-const STATUS: Record<PaperOrder["status"], string> = { pending: "Pendiente", filled: "Ejecutada", cancelled: "Cancelada", rejected: "Rechazada" };
-const day = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
-const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const STATUS: Record<PaperOrder["status"], string> = { pending: "Pending", filled: "Filled", cancelled: "Cancelled", rejected: "Rejected" };
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
   return (
@@ -17,12 +18,29 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "up
   );
 }
 
-export function PortfolioTab() {
+/** Two views: the manual paper portfolio (live, yours) and the historical strategy replay (read-only). */
+export function PortfolioTab({ initialView }: { initialView?: string } = {}) {
+  const [view, setView] = useState<"paper" | "replay">(initialView === "replay" ? "replay" : "paper");
+  return (
+    <div className="grid gap-4">
+      <div className="flex w-fit rounded-xl border border-border p-1">
+        {([["paper", "My paper portfolio"], ["replay", "Strategy replay"]] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setView(id)} className={`rounded-lg px-3 py-1.5 font-mono text-[12px] ${view === id ? "bg-[#1f1f1f] text-foreground" : "text-muted hover:text-foreground"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "replay" ? <ReplayView /> : <PaperPortfolio />}
+    </div>
+  );
+}
+
+function PaperPortfolio() {
   const { summary, syncing, error, sync } = usePaper();
   const [confirmReset, setConfirmReset] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (!summary) return <p className="text-sm text-muted">{error ?? "Cargando cartera…"}</p>;
+  if (!summary) return <p className="text-sm text-muted">{error ?? "Loading portfolio…"}</p>;
 
   const v = summary.valuation;
   const total = v.equity - summary.account.startingCash;
@@ -32,7 +50,7 @@ export function PortfolioTab() {
   const pending = summary.orders.filter((o) => o.status === "pending");
   const history = summary.orders.filter((o) => o.status !== "pending");
   const tone = (x: number) => (x > 0 ? "up" : x < 0 ? "down" : undefined);
-  const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2).replace(".", ",")} %`;
+  const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
 
   async function cancel(id: number) {
     setBusy(true);
@@ -51,53 +69,53 @@ export function PortfolioTab() {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-        <Stat label="Valor total" value={money(v.equity)} />
-        <Stat label="Efectivo" value={money(v.cash)} />
-        <Stat label="P&L realizado" value={signedMoney(summary.realized)} tone={tone(summary.realized)} />
-        <Stat label="P&L no realizado" value={signedMoney(v.unrealized)} tone={tone(v.unrealized)} />
-        <Stat label="Rentabilidad vs SPY" value={`${pct(myRet)}${spyRet != null ? ` · SPY ${pct(spyRet)}` : ""}`} tone={tone(total)} />
+        <Stat label="Total value" value={money(v.equity)} />
+        <Stat label="Cash" value={money(v.cash)} />
+        <Stat label="Realized P&L" value={signedMoney(summary.realized)} tone={tone(summary.realized)} />
+        <Stat label="Unrealized P&L" value={signedMoney(v.unrealized)} tone={tone(v.unrealized)} />
+        <Stat label="Return vs SPY" value={`${pct(myRet)}${spyRet != null ? ` · SPY ${pct(spyRet)}` : ""}`} tone={tone(total)} />
       </div>
 
       <section className="rounded-2xl border border-border bg-surface p-3 md:p-4">
         <div className="mb-2 flex items-center gap-3">
-          <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Curva de capital</h3>
-          <span className="font-mono text-[10px] text-accent">— Cartera</span>
-          <span className="font-mono text-[10px] text-[#6b6b6b]">- - SPY con el mismo capital</span>
+          <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Equity curve</h3>
+          <span className="font-mono text-[10px] text-accent">— Portfolio</span>
+          <span className="font-mono text-[10px] text-[#6b6b6b]">- - SPY, same capital</span>
         </div>
-        {curve.length > 1 ? <EquityChart points={curve} /> : <p className="py-10 text-center text-sm text-muted">La curva aparece a partir del segundo día de la cuenta.</p>}
+        {curve.length > 1 ? <EquityChart points={curve} /> : <p className="py-10 text-center text-sm text-muted">The curve appears from the account’s second day.</p>}
       </section>
 
       <section className="overflow-x-auto rounded-2xl border border-border bg-surface p-3 md:p-4">
-        <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Posiciones</h3>
+        <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Positions</h3>
         {v.positions.length ? (
           <table className="w-full min-w-[560px] font-mono text-[12px]">
             <thead className="text-left text-[10px] text-muted">
-              <tr><th className="py-1 font-normal">Símbolo</th><th className="font-normal">Cantidad</th><th className="font-normal">Coste medio</th><th className="font-normal">Último</th><th className="font-normal">Valor</th><th className="font-normal">P&L</th><th className="font-normal">% cartera</th></tr>
+              <tr><th className="py-1 font-normal">Symbol</th><th className="font-normal">Qty</th><th className="font-normal">Avg cost</th><th className="font-normal">Last</th><th className="font-normal">Value</th><th className="font-normal">P&L</th><th className="font-normal">% of portfolio</th></tr>
             </thead>
             <tbody>
               {v.positions.map((p) => (
                 <tr key={p.symbol} className="border-t border-border">
                   <td className="py-1.5">{p.symbol}</td><td>{qtyFmt(p.qty)}</td><td>{money(p.avgCost)}</td><td>{money(p.last)}</td><td>{money(p.value)}</td>
                   <td className={p.unrealized >= 0 ? "text-accent" : "text-[#ff5c5c]"}>{signedMoney(p.unrealized)}</td>
-                  <td>{((p.value / v.equity) * 100).toFixed(1).replace(".", ",")} %</td>
+                  <td>{((p.value / v.equity) * 100).toFixed(1)}%</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        ) : <p className="text-sm text-muted">Sin posiciones. Compra desde la pestaña Mercado.</p>}
+        ) : <p className="text-sm text-muted">No positions. Buy from the Market tab.</p>}
       </section>
 
       {pending.length > 0 && (
         <section className="rounded-2xl border border-border bg-surface p-3 md:p-4">
-          <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Órdenes pendientes</h3>
+          <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Pending orders</h3>
           <ul className="grid gap-1.5">
             {pending.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center gap-2 font-mono text-[12px]">
-                <span className={o.side === "buy" ? "text-accent" : "text-[#ff5c5c]"}>{o.side === "buy" ? "Compra" : "Venta"}</span>
+                <span className={o.side === "buy" ? "text-accent" : "text-[#ff5c5c]"}>{o.side === "buy" ? "Buy" : "Sell"}</span>
                 <span>{qtyFmt(o.qty)} {o.symbol}</span>
-                <span className="text-muted">{o.type === "market" ? "a mercado, en la próxima apertura" : `límite ${o.limitPrice}`}</span>
+                <span className="text-muted">{o.type === "market" ? "market, at the next open" : `limit ${o.limitPrice}`}</span>
                 <span className="text-[#555]">{when(o.createdAt)}</span>
-                <button disabled={busy} onClick={() => cancel(o.id)} className="ml-auto text-[11px] text-muted hover:text-[#ff5c5c]">Cancelar</button>
+                <button disabled={busy} onClick={() => cancel(o.id)} className="ml-auto text-[11px] text-muted hover:text-[#ff5c5c]">Cancel</button>
               </li>
             ))}
           </ul>
@@ -105,17 +123,17 @@ export function PortfolioTab() {
       )}
 
       <section className="overflow-x-auto rounded-2xl border border-border bg-surface p-3 md:p-4">
-        <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Historial</h3>
+        <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">History</h3>
         {history.length ? (
           <table className="w-full min-w-[620px] font-mono text-[12px]">
             <thead className="text-left text-[10px] text-muted">
-              <tr><th className="py-1 font-normal">Fecha</th><th className="font-normal">Operación</th><th className="font-normal">Precio</th><th className="font-normal">Comisión</th><th className="font-normal">P&L</th><th className="font-normal">Estado</th></tr>
+              <tr><th className="py-1 font-normal">Date</th><th className="font-normal">Trade</th><th className="font-normal">Price</th><th className="font-normal">Fee</th><th className="font-normal">P&L</th><th className="font-normal">Status</th></tr>
             </thead>
             <tbody>
               {history.map((o) => (
                 <tr key={o.id} className="border-t border-border align-top">
                   <td className="py-1.5">{o.fill ? day(o.fill.barTs) : when(o.closedAt ?? o.createdAt)}</td>
-                  <td><span className={o.side === "buy" ? "text-accent" : "text-[#ff5c5c]"}>{o.side === "buy" ? "Compra" : "Venta"}</span> {qtyFmt(o.qty)} {o.symbol}</td>
+                  <td><span className={o.side === "buy" ? "text-accent" : "text-[#ff5c5c]"}>{o.side === "buy" ? "Buy" : "Sell"}</span> {qtyFmt(o.qty)} {o.symbol}</td>
                   <td>{o.fill ? money(o.fill.priceUsd) : "—"}</td>
                   <td>{o.fill ? money(o.fill.commissionUsd) : "—"}</td>
                   <td>{o.fill && o.side === "sell" ? <span className={o.fill.realizedPnl >= 0 ? "text-accent" : "text-[#ff5c5c]"}>{signedMoney(o.fill.realizedPnl)}</span> : "—"}</td>
@@ -124,20 +142,20 @@ export function PortfolioTab() {
               ))}
             </tbody>
           </table>
-        ) : <p className="text-sm text-muted">Todavía no hay operaciones.</p>}
+        ) : <p className="text-sm text-muted">No trades yet.</p>}
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
         {confirmReset ? (
           <>
-            <span className="text-[12px] text-warn">Se cancelan las órdenes pendientes y la cuenta vuelve a {money(summary.config.startingCash)} sin posiciones.</span>
-            <button disabled={busy} onClick={reset} className="rounded-lg bg-[#ff5c5c] px-3 py-1.5 font-mono text-[12px] text-black">Sí, reiniciar</button>
+            <span className="text-[12px] text-warn">Pending orders are cancelled and the account goes back to {money(summary.config.startingCash)} with no positions.</span>
+            <button disabled={busy} onClick={reset} className="rounded-lg bg-[#ff5c5c] px-3 py-1.5 font-mono text-[12px] text-black">Yes, reset</button>
             <button onClick={() => setConfirmReset(false)} className="font-mono text-[12px] text-muted">No</button>
           </>
         ) : (
-          <button onClick={() => setConfirmReset(true)} className="rounded-lg border border-border px-3 py-1.5 font-mono text-[12px] text-muted hover:text-foreground">Reiniciar cuenta</button>
+          <button onClick={() => setConfirmReset(true)} className="rounded-lg border border-border px-3 py-1.5 font-mono text-[12px] text-muted hover:text-foreground">Reset account</button>
         )}
-        <span className="ml-auto font-mono text-[10px] text-[#555]">{syncing ? "Revisando órdenes…" : `Cuenta abierta el ${day(summary.account.createdAt)}`}</span>
+        <span className="ml-auto font-mono text-[10px] text-[#555]">{syncing ? "Checking orders…" : `Account opened ${day(summary.account.createdAt)}`}</span>
       </div>
     </div>
   );

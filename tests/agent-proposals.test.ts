@@ -13,8 +13,8 @@ describe("fase 6 · propuestas del agente (parte de Node)", () => {
     expect(OPERATORS.map(([sig]) => sig.split("(")[0]).sort()).toEqual([...pyFunctions].sort());
     const sys = buildProposalMessages(3, {}, [])[0].content;
     for (const f of pyFunctions) expect(sys).toContain(`${f}(`);
-    expect(sys).toContain("Responde SOLO con JSON");
-    expect(sys).toContain("proponer 3 estrategias");
+    expect(sys).toContain("Answer ONLY with JSON");
+    expect(sys).toContain("propose 3 NEW daily trading strategies");
   });
 
   it("prueba 3: never returns more proposals than the maximum, even if the model sends more", () => {
@@ -31,13 +31,13 @@ describe("fase 6 · propuestas del agente (parte de Node)", () => {
     const text = '<think>pienso</think>\nAquí van:\n```json\n{"proposals": [{"name": "a", "entry": "close > 1"}, 3, null]}\n```\nSuerte.';
     expect(parseProposals(text, 5)).toEqual([{ name: "a", entry: "close > 1" }]);
     expect(parseProposals('[{"name": "b"}]', 5)).toEqual([{ name: "b" }]);
-    expect(() => parseProposals("no tengo ideas", 5)).toThrow("JSON válido");
-    expect(() => parseProposals('{"proposals": []}', 5)).toThrow("ninguna propuesta");
+    expect(() => parseProposals("no tengo ideas", 5)).toThrow("valid JSON");
+    expect(() => parseProposals('{"proposals": []}', 5)).toThrow("returned no proposals");
   });
 
   it("past verdicts are fed back so the agent learns from the reasons", () => {
     const user = buildProposalMessages(2, { lastTournament: { x: 1 } }, [{ label: "Mala", entry: "close < 1", status: "rejected", reasons: ["No gana a SPY."] }])[1].content;
-    expect(user).toContain("- Mala [rejected] entry: close < 1 · motivo: No gana a SPY.");
+    expect(user).toContain("- Mala [rejected] entry: close < 1 · reason: No gana a SPY.");
     expect(user).toContain('"lastTournament"');
   });
 
@@ -49,9 +49,9 @@ describe("fase 6 · propuestas del agente (parte de Node)", () => {
 
   it("manual parameters parse from name=value text", () => {
     expect(parseParams("fast=20, slow=100")).toEqual({ fast: 20, slow: 100 });
-    expect(parseParams("k=1,5")).toEqual(expect.stringContaining("No entiendo"));
+    expect(parseParams("k=1,5")).toEqual(expect.stringContaining("I don't understand"));
     expect(parseParams("k=1.5; n=10")).toEqual({ k: 1.5, n: 10 });
     expect(parseParams("")).toEqual({});
-    expect(parseParams("Fast=2")).toEqual(expect.stringContaining("No entiendo"));
+    expect(parseParams("Fast=2")).toEqual(expect.stringContaining("I don't understand"));
   });
 });

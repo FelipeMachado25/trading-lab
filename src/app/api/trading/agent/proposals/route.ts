@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const run = await latestRun(c);
     return { context: await buildContext(c, null), runId: run?.id ?? null };
   });
-  if (!runId) return NextResponse.json({ error: "Primero ejecuta un torneo en Laboratorio: las propuestas se evalúan con sus datos." }, { status: 409 });
+  if (!runId) return NextResponse.json({ error: "Run a tournament in the Lab first: proposals are evaluated on its data." }, { status: 409 });
 
   const past = (await listProposals(25)).map((p) => ({ label: p.label, entry: p.spec.entry, status: p.status, reasons: p.reasons }));
   const providers = providersFromEnv(process.env, () => takeSlot());
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     }, 6_000);
     return NextResponse.json({ runId, proposals: parseProposals(out.text, count), model: out.model, usage: await usage() }, noStore);
   } catch (e) {
-    const err = e instanceof AgentError ? e : new AgentError("unavailable", "El agente no está disponible ahora mismo.");
+    const err = e instanceof AgentError ? e : new AgentError("unavailable", "The agent is not available right now.");
     if (!(e instanceof AgentError)) console.error("proposals", e);
     return NextResponse.json({ error: err.message, usage: await usage().catch(() => null) }, { status: err.kind === "unavailable" ? 503 : 429, ...noStore });
   }
@@ -56,6 +56,6 @@ export async function DELETE(req: Request) {
   const deny = await denyUnlessAllowed();
   if (deny) return deny;
   const id = Number(new URL(req.url).searchParams.get("id"));
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "Id no válido." }, { status: 400 });
-  return (await retireProposal(id)) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "No es una estrategia aceptada activa." }, { status: 404 });
+  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "Invalid id." }, { status: 400 });
+  return (await retireProposal(id)) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Not an active accepted strategy." }, { status: 404 });
 }

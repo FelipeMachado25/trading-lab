@@ -6,10 +6,10 @@ const now = new Date("2026-11-20T22:00:00Z");
 
 describe("formatAge", () => {
   it("speaks in minutes, hours and days", () => {
-    expect(formatAge("2026-11-20T21:59:50Z", now)).toBe("hace un momento");
-    expect(formatAge("2026-11-20T21:55:00Z", now)).toBe("hace 5 min");
-    expect(formatAge("2026-11-20T19:00:00Z", now)).toBe("hace 3 h");
-    expect(formatAge("2026-11-17T22:00:00Z", now)).toBe("hace 3 días");
+    expect(formatAge("2026-11-20T21:59:50Z", now)).toBe("just now");
+    expect(formatAge("2026-11-20T21:55:00Z", now)).toBe("5 min ago");
+    expect(formatAge("2026-11-20T19:00:00Z", now)).toBe("3 h ago");
+    expect(formatAge("2026-11-17T22:00:00Z", now)).toBe("3 days ago");
     expect(formatAge(null, now)).toBeNull();
   });
 });
@@ -23,13 +23,13 @@ describe("staleNotice (fase 1 · prueba 3, lado interfaz)", () => {
 
   it("shows the cache's age when the provider is unreachable", () => {
     const msg = staleNotice({ ...base, source: "cache-stale", stale: true, last_bar: "2026-10-15T00:00:00+00:00", checked_at: "2026-10-15T22:00:00Z" }, now);
-    expect(msg).toContain("Sin conexión");
-    expect(msg).toContain("15 oct");
-    expect(msg).toContain("hace 36 días");
+    expect(msg).toContain("unreachable");
+    expect(msg).toContain("Oct 15");
+    expect(msg).toContain("36 days ago");
   });
 
   it("handles an empty cache while offline", () => {
-    expect(staleNotice({ ...base, stale: true, source: "cache-stale", last_bar: null, checked_at: null }, now)).toMatch(/sin datos/);
+    expect(staleNotice({ ...base, stale: true, source: "cache-stale", last_bar: null, checked_at: null }, now)).toMatch(/nothing cached/);
   });
 });
 

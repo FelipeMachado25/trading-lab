@@ -6,18 +6,18 @@ import type { StrategyResult } from "./types";
  * and neither can a disqualified one. Returns the reason in Spanish, or null when it can be adopted.
  */
 export function adoptionBlocker(result: StrategyResult | undefined): string | null {
-  if (!result) return "Esa estrategia no está en la última ejecución del torneo.";
-  if (result.disqualified.length) return `${result.label} está descalificada: ${result.disqualified.map(describeDisqualification).join(" y ")}.`;
+  if (!result) return "That strategy is not in the latest tournament run.";
+  if (result.disqualified.length) return `${result.label} is disqualified: ${result.disqualified.map(describeDisqualification).join(" and ")}.`;
   if (result.walkForward) {
-    if (!result.beatsBenchmarkWf) return `${result.label} no supera a SPY (comprar y mantener) en las ventanas de prueba del walk-forward.`;
-  } else if (!result.beatsBenchmarkOos) return `${result.label} no supera a SPY (comprar y mantener) fuera de muestra.`;
+    if (!result.beatsBenchmarkWf) return `${result.label} does not beat SPY (buy and hold) in the walk-forward test windows.`;
+  } else if (!result.beatsBenchmarkOos) return `${result.label} does not beat SPY (buy and hold) out of sample.`;
   return null;
 }
 
-const pct = (x: number) => `${(x * 100).toFixed(1).replace(".", ",")} %`;
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 export function describeDisqualification(d: { code: string; value: number; limit: number }): string {
   return d.code === "max_drawdown"
-    ? `caída máxima del ${pct(d.value)} (límite ${pct(d.limit)})`
-    : `solo ${d.value} operaciones (mínimo ${d.limit})`;
+    ? `max drawdown ${pct(d.value)} (limit ${pct(d.limit)})`
+    : `only ${d.value} trades (minimum ${d.limit})`;
 }

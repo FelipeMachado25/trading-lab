@@ -15,7 +15,7 @@ from tradinglab import formula, lab, proposals
 from tradinglab.backtest import align
 from tradinglab.cache import MarketCache, MemoryRepo
 
-GOOD = {"name": "Tendencia con pausa", "idea": "Dentro si el precio está sobre su media de 10 sesiones.",
+GOOD = {"name": "Trend with pause", "idea": "In while the price is above its 10-session average.",
         "entry": "close > sma(close, n) and ret(close, 60) > 0.08", "exit": "close < sma(close, n)", "params": {"n": 10}, "grid": {"n": [5, 10, 20]}}
 BAD = {"name": "Contra corriente", "idea": "Compra cuando cae.", "entry": "close < sma(close, 10)", "params": {}}
 
@@ -23,26 +23,26 @@ BAD = {"name": "Contra corriente", "idea": "Compra cuando cae.", "entry": "close
 # --- prueba 1: operador fuera de la lista -----------------------------------------------------------------
 
 @pytest.mark.parametrize("text, reason", [
-    ("foo(close, 3) > 1", "«foo» no está en la lista permitida"),
-    ("__import__('os') > 0", "Carácter no permitido"),
-    ("__import__(close) > 0", "«__import__» no está en la lista permitida"),
-    ("open(close) > 0", "«open» no está en la lista permitida"),
-    ("eval(close)", "«eval» no está en la lista permitida"),
-    ("close.__class__", "Carácter no permitido"),
-    ("lambda: 1", "Carácter no permitido"),
-    ("close > sma(close, -5)", "los periodos y factores deben ser un número o un parámetro"),
-    ("close > lag(close, 0 - 1)", "los periodos y factores deben ser un número o un parámetro"),
-    ("close > sma(close, 999)", "el periodo debe ser un entero entre 1 y 260"),
-    ("close > sma(close, 2.5)", "el periodo debe ser un entero"),
-    ("close > sma(close)", "necesita 2 argumento(s)"),
-    ("volume > 0", "«volume» no es una serie, parámetro ni función permitida"),
-    ("close > sma", "es una función: úsala con paréntesis"),
-    ("1 < close < 2", "Encadena comparaciones"),
-    ("close >", "termina antes de tiempo"),
-    ("close > 1 1", "Sobra texto"),
-    ("", "vacía"),
-    ("close > " + " + ".join(["1"] * 120), "demasiado"),
-    ("(" * 20 + "close" + ")" * 20, "demasiado anidada"),
+    ("foo(close, 3) > 1", "\"foo\" is not in the allowed list"),
+    ("__import__('os') > 0", "Character not allowed"),
+    ("__import__(close) > 0", "\"__import__\" is not in the allowed list"),
+    ("open(close) > 0", "\"open\" is not in the allowed list"),
+    ("eval(close)", "\"eval\" is not in the allowed list"),
+    ("close.__class__", "Character not allowed"),
+    ("lambda: 1", "Character not allowed"),
+    ("close > sma(close, -5)", "periods and factors must be a number or a parameter"),
+    ("close > lag(close, 0 - 1)", "periods and factors must be a number or a parameter"),
+    ("close > sma(close, 999)", "the period must be an integer between 1 and 260"),
+    ("close > sma(close, 2.5)", "the period must be an integer"),
+    ("close > sma(close)", "needs 2 argument(s)"),
+    ("volume > 0", "\"volume\" is not an allowed series, parameter or function"),
+    ("close > sma", "is a function: use it with parentheses"),
+    ("1 < close < 2", "Chain comparisons"),
+    ("close >", "ends too early"),
+    ("close > 1 1", "Extra text"),
+    ("", "empty"),
+    ("close > " + " + ".join(["1"] * 120), "too"),
+    ("(" * 20 + "close" + ")" * 20, "nested too deeply"),
 ])
 def test_formula_outside_the_closed_list_is_rejected(text, reason):
     with pytest.raises(formula.FormulaError) as e:
@@ -51,12 +51,12 @@ def test_formula_outside_the_closed_list_is_rejected(text, reason):
 
 
 @pytest.mark.parametrize("params, reason", [
-    ({"sma": 3}, "Nombre de parámetro no válido"),
-    ({"close": 3}, "Nombre de parámetro no válido"),
-    ({"n": "20"}, "debe ser un número"),
-    ({"n": True}, "debe ser un número"),
-    ({"n": 1e9}, "debe ser un número"),
-    ({f"p{i}": 1 for i in range(7)}, "como máximo 6"),
+    ({"sma": 3}, "Invalid parameter name"),
+    ({"close": 3}, "Invalid parameter name"),
+    ({"n": "20"}, "must be a number"),
+    ({"n": True}, "must be a number"),
+    ({"n": 1e9}, "must be a number"),
+    ({f"p{i}": 1 for i in range(7)}, "at most 6"),
 ])
 def test_bad_params_are_rejected(params, reason):
     with pytest.raises(formula.FormulaError) as e:
@@ -67,9 +67,9 @@ def test_bad_params_are_rejected(params, reason):
 def test_params_dot_name_is_the_same_parameter():
     a = formula.validate({"name": "x", "entry": "sma(close, params.fast) > sma(close, slow)", "params": {"fast": 10, "slow": 30}})
     assert formula.parse(a["entry"], a["params"]) == formula.parse("sma(close, fast) > sma(close, slow)", a["params"])
-    with pytest.raises(formula.FormulaError, match="Carácter no permitido"):
+    with pytest.raises(formula.FormulaError, match="Character not allowed"):
         formula.validate({"name": "x", "entry": "close.params > 1", "params": {}})
-    with pytest.raises(formula.FormulaError, match="«nope» no es una serie"):
+    with pytest.raises(formula.FormulaError, match="\"nope\" is not an allowed series"):
         formula.validate({"name": "x", "entry": "close > params.nope", "params": {}})
 
 
@@ -81,7 +81,7 @@ def test_grid_limits():
     assert spec["grid"]["a"][0:2] == [5, 10] or 10 in spec["grid"]["a"]
     assert all(spec["params"][k] in v for k, v in spec["grid"].items())  # the declared values survive
     assert formula.validate({"name": "x", "entry": "close > sma(close, a)", "params": {"a": 7}, "grid": {"a": [5, 10]}})["grid"]["a"] == [7, 5, 10]
-    with pytest.raises(formula.FormulaError, match="el periodo debe ser un entero"):
+    with pytest.raises(formula.FormulaError, match="the period must be an integer"):
         formula.validate({"name": "x", "entry": "close > sma(close, a)", "params": {"a": 5}, "grid": {"a": [5, 400]}})
 
 
@@ -127,7 +127,7 @@ def test_evaluation_touches_neither_network_nor_files(monkeypatch):
 def test_the_compiler_never_uses_dynamic_code():
     src = Path(formula.__file__).read_text().replace("re.compile(", "")  # regex compile, not code
     for banned in ("eval(", "exec(", "compile(", "__import__", "getattr(", "importlib", "subprocess", "socket", "open("):
-        assert banned not in src.replace('"open(', "").replace("«open»", ""), banned
+        assert banned not in src.replace('"open(', "").replace('\\"open\\"', ""), banned
 
 
 def test_formulas_cannot_look_ahead():
@@ -186,10 +186,10 @@ def test_saved_only_above_threshold_and_reason_recorded_otherwise():
     assert good["result"]["walkForward"]["totalReturn"] > good["result"]["spyWalkForward"]
 
     assert bad["status"] == "rejected" and bad["name"] is None
-    assert any("No gana a SPY en las ventanas de prueba" in r for r in bad["reasons"])
+    assert any("Doesn't beat SPY in the walk-forward test windows" in r for r in bad["reasons"])
 
-    assert invalid["status"] == "invalid" and "«foo» no está en la lista permitida" in invalid["reasons"][0]
-    assert dup["status"] == "invalid" and "Ya se probó esta misma fórmula" in dup["reasons"][0] and "#1" in dup["reasons"][0]
+    assert invalid["status"] == "invalid" and "\"foo\" is not in the allowed list" in invalid["reasons"][0]
+    assert dup["status"] == "invalid" and "This exact formula with these parameters was already tested" in dup["reasons"][0] and "#1" in dup["reasons"][0]
 
     # Every verdict is recorded, but only the accepted one enters the next tournament.
     assert [p["status"] for p in store.proposals] == ["accepted", "rejected", "invalid", "invalid"]
@@ -197,7 +197,7 @@ def test_saved_only_above_threshold_and_reason_recorded_otherwise():
     out = lab.run(cache, store, ["SPY", "AAA", "BBB"])
     run2 = store.get_run(out["id"])
     f1 = next(r for r in run2["results"] if r["name"] == "F1")
-    assert f1["label"] == "Tendencia con pausa" and f1["formula"]["entry"] == GOOD["entry"]
+    assert f1["label"] == "Trend with pause" and f1["formula"]["entry"] == GOOD["entry"]
     wf = lab.walkforward(cache, store, out["id"], "F1")  # resolvable from the payload alone
     assert wf["strategy"] == "F1"
 
@@ -210,8 +210,8 @@ def test_a_strict_threshold_rejects_with_its_reason():
     res = proposals.evaluate_proposals(window, payload, store, run_id, [GOOD], "manual", thresholds={"minScore": 101.0, "minWfSharpe": 50.0})
     r = res["results"][0]
     assert r["status"] == "rejected"
-    assert any("por debajo del umbral de 101" in x for x in r["reasons"])
-    assert any("Sharpe en walk-forward" in x and "mínimo de 50,00" in x for x in r["reasons"])
+    assert any("below the threshold of 101" in x for x in r["reasons"])
+    assert any("Walk-forward Sharpe" in x and "minimum of 50.00" in x for x in r["reasons"])
     assert store.accepted_proposals(10) == []
 
 
@@ -219,11 +219,11 @@ def test_acceptance_reasons_known_case():
     result = {"score": 40.0, "disqualified": [{"code": "max_drawdown", "value": 0.253, "limit": 0.2}, {"code": "few_trades", "value": 7, "limit": 20}]}
     wf = {"metrics": {"totalReturn": 0.12, "sharpe": 0.31}}
     assert proposals.acceptance(result, wf, 0.691, {"minScore": 50, "minWfSharpe": 0.5}) == [
-        "Descalificada: caída máxima del 25,3 % (límite 20 %).",
-        "Descalificada: solo 7 operaciones en 5 años (mínimo 20).",
-        "No gana a SPY en las ventanas de prueba del walk-forward (+12,0 % frente a +69,1 %).",
-        "Puntuación 40,00 por debajo del umbral de 50.",
-        "Sharpe en walk-forward 0,31 por debajo del mínimo de 0,50.",
+        "Disqualified: max drawdown 25.3% (limit 20%).",
+        "Disqualified: only 7 trades in 5 years (minimum 20).",
+        "Doesn't beat SPY in the walk-forward test windows (+12.0% vs +69.1%).",
+        "Score 40.00 below the threshold of 50.",
+        "Walk-forward Sharpe 0.31 below the minimum of 0.50.",
     ]
     ok = {"score": 60.0, "disqualified": []}
     assert proposals.acceptance(ok, {"metrics": {"totalReturn": 0.8, "sharpe": 1.1}}, 0.691, {"minScore": 50, "minWfSharpe": 0.5}) == []

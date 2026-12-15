@@ -27,7 +27,7 @@ const ctx = (c: Partial<ValidationContext> = {}): ValidationContext => ({
 describe("fase 2 · prueba 1: cuenta inicial", () => {
   it("starts with 1,000,000 $ by default and nothing else", () => {
     const def = loadConfig({});
-    expect(def).toEqual({ startingCash: 1_000_000, commissionEur: 1, slippage: 0.0005, maxPositionPct: 0.2 });
+    expect(def).toEqual({ startingCash: 1_000_000, commissionUsd: 1.1, slippage: 0.0005, maxPositionPct: 0.2 });
     expect(newAccount(def)).toEqual({ cash: 1_000_000, positions: {} });
   });
   it("is configurable", () => {
@@ -97,31 +97,31 @@ describe("fase 2 · prueba 3: orden límite solo si el precio la toca", () => {
 describe("fase 2 · prueba 4: sin efectivo no se compra y no se vende lo que no se tiene", () => {
   const poor: AccountState = { cash: 500, positions: {} };
   it("refuses a buy without enough cash", () => {
-    expect(validateOrder(poor, { symbol: "AAPL", side: "buy", type: "market", qty: 10 }, ctx(), cfg)).toMatch(/Efectivo insuficiente/);
+    expect(validateOrder(poor, { symbol: "AAPL", side: "buy", type: "market", qty: 10 }, ctx(), cfg)).toMatch(/Not enough cash/);
   });
   it("counts cash already reserved by pending buys", () => {
     const acc = newAccount(cfg);
-    expect(validateOrder(acc, { symbol: "MSFT", side: "buy", type: "market", qty: 10 }, ctx({ reservedCash: 9000 }), cfg)).toMatch(/Efectivo insuficiente/);
+    expect(validateOrder(acc, { symbol: "MSFT", side: "buy", type: "market", qty: 10 }, ctx({ reservedCash: 9000 }), cfg)).toMatch(/Not enough cash/);
   });
   it("refuses selling what you do not hold, or more than you hold", () => {
-    expect(validateOrder(newAccount(cfg), { symbol: "AAPL", side: "sell", type: "market", qty: 1 }, ctx(), cfg)).toMatch(/No tienes suficientes/);
+    expect(validateOrder(newAccount(cfg), { symbol: "AAPL", side: "sell", type: "market", qty: 1 }, ctx(), cfg)).toMatch(/don't hold enough/);
     const held: AccountState = { cash: 0, positions: { AAPL: { qty: 5, avgCost: 100 } } };
-    expect(validateOrder(held, { symbol: "AAPL", side: "sell", type: "market", qty: 6 }, ctx(), cfg)).toMatch(/disponibles: 5/);
-    expect(validateOrder(held, { symbol: "AAPL", side: "sell", type: "market", qty: 3 }, ctx({ reservedQty: 3 }), cfg)).toMatch(/disponibles: 2/);
+    expect(validateOrder(held, { symbol: "AAPL", side: "sell", type: "market", qty: 6 }, ctx(), cfg)).toMatch(/available: 5/);
+    expect(validateOrder(held, { symbol: "AAPL", side: "sell", type: "market", qty: 3 }, ctx({ reservedQty: 3 }), cfg)).toMatch(/available: 2/);
     expect(validateOrder(held, { symbol: "AAPL", side: "sell", type: "market", qty: 5 }, ctx(), cfg)).toBeNull();
   });
   it("rejects at fill time when a gap leaves no cash", () => {
     const res = processOrders({ cash: 100, positions: {} }, [order({})], { AAPL: BARS }, fxAt, cfg);
     expect(res.fills).toEqual([]);
-    expect(res.rejected[0].reason).toMatch(/Efectivo insuficiente/);
+    expect(res.rejected[0].reason).toMatch(/Not enough cash/);
   });
   it("validates quantity: positive, at most 4 decimals", () => {
     const acc = newAccount(cfg);
-    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 0 }, ctx(), cfg)).toMatch(/mayor que 0/);
-    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 0.12345 }, ctx(), cfg)).toMatch(/4 decimales/);
+    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 0 }, ctx(), cfg)).toMatch(/greater than 0/);
+    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 0.12345 }, ctx(), cfg)).toMatch(/4 decimals/);
     expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 0.1234 }, ctx(), cfg)).toBeNull();
-    expect(validateOrder(acc, { symbol: "EURUSD=X", side: "buy", type: "market", qty: 1 }, ctx(), cfg)).toMatch(/no se puede operar/);
-    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 1 }, ctx({ lastPriceLocal: null }), cfg)).toMatch(/Sin precio/);
+    expect(validateOrder(acc, { symbol: "EURUSD=X", side: "buy", type: "market", qty: 1 }, ctx(), cfg)).toMatch(/can't be traded/);
+    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 1 }, ctx({ lastPriceLocal: null }), cfg)).toMatch(/No recent price/);
   });
 });
 
@@ -130,13 +130,13 @@ describe("fase 2 · prueba 5: límite del 20 % por posición", () => {
   it("allows up to 20 % of equity and refuses beyond", () => {
     // 13 * 150.075 + 1.10 = 1952.08 <= 2000 ; 14 -> 2102.15 > 2000
     expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 13 }, ctx(), cfg)).toBeNull();
-    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 14 }, ctx(), cfg)).toMatch(/límite del 20 %/);
+    expect(validateOrder(acc, { symbol: "AAPL", side: "buy", type: "market", qty: 14 }, ctx(), cfg)).toMatch(/20% per-position limit/);
   });
   it("counts what you already hold and what is pending", () => {
     const held: AccountState = { cash: 8500, positions: { AAPL: { qty: 10, avgCost: 150 } } }; // equity 10000
     expect(validateOrder(held, { symbol: "AAPL", side: "buy", type: "market", qty: 3 }, ctx({ lastUsd: { AAPL: 150 } }), cfg)).toBeNull();
-    expect(validateOrder(held, { symbol: "AAPL", side: "buy", type: "market", qty: 4 }, ctx({ lastUsd: { AAPL: 150 } }), cfg)).toMatch(/límite/);
-    expect(validateOrder(held, { symbol: "AAPL", side: "buy", type: "market", qty: 3 }, ctx({ lastUsd: { AAPL: 150 }, pendingBuyUsdSameSymbol: 100 }), cfg)).toMatch(/límite/);
+    expect(validateOrder(held, { symbol: "AAPL", side: "buy", type: "market", qty: 4 }, ctx({ lastUsd: { AAPL: 150 } }), cfg)).toMatch(/limit/);
+    expect(validateOrder(held, { symbol: "AAPL", side: "buy", type: "market", qty: 3 }, ctx({ lastUsd: { AAPL: 150 }, pendingBuyUsdSameSymbol: 100 }), cfg)).toMatch(/limit/);
   });
   it("sells are never capped", () => {
     const held: AccountState = { cash: 0, positions: { AAPL: { qty: 100, avgCost: 150 } } };

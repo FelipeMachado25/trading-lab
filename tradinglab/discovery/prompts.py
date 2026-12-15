@@ -1,72 +1,72 @@
-"""Prompts of the discovery engine (Spanish, like the whole UI)."""
+"""Prompts of the discovery engine (English, like the UI)."""
 from __future__ import annotations
 
 import json
 
 from tradinglab.formula import reference
 
-LANGUAGE = f"""Lenguaje de fórmulas (lista cerrada; cualquier otra cosa se rechaza):
-- Única serie: close (cierre diario). Números con punto decimal (0.05), parámetros de "params", + - * /, < > <= >= == !=, and, or, not, paréntesis.
-- Funciones:
+LANGUAGE = f"""Formula language (closed list; anything else is rejected):
+- Only series: close (daily close). Numbers with a decimal point (0.05), parameters from "params", + - * /, < > <= >= == !=, and, or, not, parentheses.
+- Functions:
 {reference()}
-- Los parámetros se escriben por su nombre tal cual (fast), nunca como params.fast.
-- Periodos (n) y factores (k): un número o un parámetro, nunca una expresión. Periodos enteros 1–260. Fórmulas ≤ 400 caracteres.
-- "entry": condición para estar dentro de un activo; "exit": condición para salir (null = sale cuando entry deja de cumplirse).
-- Cada activo es una porción igual de la cartera, solo en largo; se opera en la apertura siguiente con comisión y deslizamiento.
-- Como mucho 3 parámetros; "grid" con ≤ 20 combinaciones que incluya el valor de "params"."""
+- Parameters are written by name (fast), never as params.fast.
+- Periods (n) and factors (k): a number or a parameter, never an expression. Integer periods 1–260. Formulas ≤ 400 characters.
+- "entry": condition to be in an asset; "exit": condition to get out (null = exit when entry stops being true).
+- Each asset is an equal slice of the portfolio, long only; trades happen at the next open with fee and slippage.
+- At most 3 parameters; "grid" with ≤ 20 combinations that includes the value in "params"."""
 
-RULES = """Cómo se juzga una señal:
-1. Con los datos anteriores al último año: no puede caer más de un 20 % ni hacer menos de 20 operaciones; el walk-forward
-   (elige parámetros con 2 años, examina 6 meses, avanza) debe ganar a SPY y superar el umbral de puntos y de Sharpe.
-2. El último año está reservado: solo se usa al final, con los parámetros ya fijados, y debe ganar a SPY con margen.
-3. El umbral sube a medida que se prueban más señales.
-4. Si pasa, entra "en prueba" con el 5 % de la cartera del agente; tras 20 días hábiles asciende si gana a SPY y no se degrada."""
+RULES = """How a signal is judged:
+1. On the data before the last year: it can't drop more than 20% or make fewer than 20 trades; walk-forward
+   (picks parameters on 2 years, tests 6 months, moves on) must beat SPY and clear the score and Sharpe threshold.
+2. The last year is held out: it is used only at the end, with the parameters fixed, and must beat SPY by a margin.
+3. The threshold rises as more signals are tested.
+4. If it passes, it enters "trial" with 5% of the agent's portfolio; after 20 market days it is promoted if it beats SPY and doesn't degrade."""
 
 
 def discover(n: int, history: dict, th: dict) -> list[dict]:
     explore = max(1, n - max(1, n // 2))
-    system = f"""Eres el investigador cuantitativo del motor de descubrimiento del Trading Lab (simulación educativa).
-Propón {n} señales NUEVAS de trading diario, distintas entre sí y de las ya probadas.
+    system = f"""You are the quantitative researcher of the Trading Lab's discovery engine (an educational simulation).
+Propose {n} NEW daily trading signals, different from each other and from those already tested.
 
-Tienes la MEMORIA del motor (lo que aprendió de sus propias pruebas):
-- "lecciones": conclusiones de las pruebas anteriores. Respétalas.
-- "familias": cada familia (el conjunto de indicadores que usa una fórmula) con cuántas veces se probó y cuántas pasaron.
-- "familiasAgotadas": PROHIBIDAS. Una propuesta de estas familias se descarta sin evaluarla.
-- "casiPasan": las fórmulas que más se acercaron a SPY. Puedes mutarlas.
-- "ganadoras": fórmulas que SÍ pasan este mismo filtro.
+You have the engine's MEMORY (what it learned from its own trials):
+- "lessons": conclusions from previous trials. Respect them.
+- "families": each family (the set of indicators a formula uses) with how often it was tested and how many passed.
+- "exhaustedFamilies": FORBIDDEN. A proposal from these families is discarded without evaluation.
+- "nearMisses": the formulas that came closest to SPY. You may mutate them.
+- "winners": formulas that DO pass this same filter.
 
-Reparto obligatorio:
-- {n - explore} propuesta(s): variación de una "ganadora" o de una "casiPasan" (otros parámetros, un filtro añadido o
-  quitado, otro periodo). Di en "idea" de cuál parte y qué cambias.
-- {explore} propuesta(s): una familia que no esté en "familias" o que se haya probado poco, nunca una agotada.
+Required split:
+- {n - explore} proposal(s): a variation of a "winner" or a "nearMiss" (other parameters, a filter added or
+  removed, another period). Say in "idea" which one you start from and what you change.
+- {explore} proposal(s): a family not in "families" or rarely tested, never an exhausted one.
 
 {RULES}
-Umbral actual: puntos ≥ {th['minScore']}, Sharpe walk-forward ≥ {th['minWfSharpe']}, margen sobre SPY en el año reservado > {th['minHoldoutExcess']:.4f}.
+Current threshold: score ≥ {th['minScore']}, walk-forward Sharpe ≥ {th['minWfSharpe']}, holdout margin over SPY > {th['minHoldoutExcess']:.4f}.
 
 {LANGUAGE}
 
-Responde SOLO con JSON: {{"proposals": [{{"name": "...", "idea": "...", "entry": "...", "exit": "... o null", "params": {{}}, "grid": {{}}}}]}}
-Nombre corto y una idea en español claro para un principiante."""
+Answer ONLY with JSON: {{"proposals": [{{"name": "...", "idea": "...", "entry": "...", "exit": "... or null", "params": {{}}, "grid": {{}}}}]}}
+A short name and an idea in plain English for a beginner."""
     return [{"role": "system", "content": system},
-            {"role": "user", "content": "MEMORIA DEL MOTOR:\n" + json.dumps(history, ensure_ascii=False, default=str)}]
+            {"role": "user", "content": "ENGINE MEMORY:\n" + json.dumps(history, ensure_ascii=False, default=str)}]
 
 
 def improve(signal: dict, th: dict) -> list[dict]:
-    system = f"""Eres el investigador cuantitativo del Trading Lab. Mejora UNA señal activa proponiendo exactamente
-1 variación (de parámetros o de fórmula) que pueda rendir mejor o caer menos sin dejar de ser simple.
+    system = f"""You are the quantitative researcher of the Trading Lab. Improve ONE active signal by proposing exactly
+1 variation (of parameters or formula) that could do better or drop less while staying simple.
 
 {RULES}
-Umbral actual: puntos ≥ {th['minScore']}, Sharpe walk-forward ≥ {th['minWfSharpe']}.
+Current threshold: score ≥ {th['minScore']}, walk-forward Sharpe ≥ {th['minWfSharpe']}.
 
 {LANGUAGE}
 
-Responde SOLO con JSON: {{"name": "...", "idea": "...", "entry": "...", "exit": "... o null", "params": {{}}, "grid": {{}}}}"""
+Answer ONLY with JSON: {{"name": "...", "idea": "...", "entry": "...", "exit": "... or null", "params": {{}}, "grid": {{}}}}"""
     return [{"role": "system", "content": system},
-            {"role": "user", "content": "SEÑAL ACTIVA:\n" + json.dumps(signal, ensure_ascii=False)}]
+            {"role": "user", "content": "ACTIVE SIGNAL:\n" + json.dumps(signal, ensure_ascii=False)}]
 
 
 def summarize(summary: dict) -> list[dict]:
-    system = """Resume en español claro, para un principiante, lo que hizo hoy el motor de descubrimiento del Trading Lab:
-qué probó, qué ascendió, qué retiró y por qué, y cómo va la cartera del agente frente a SPY. Máximo 180 palabras.
-Usa listas con "-" y negrita con **texto**. No des órdenes ni consejos de inversión: es una simulación educativa."""
+    system = """Summarize in plain English, for a beginner, what the Trading Lab's discovery engine did today:
+what it tested, what it promoted, what it retired and why, and how the agent's portfolio is doing against SPY. Max 180 words.
+Use lists with "-" and bold with **text**. Don't give orders or investment advice: it is an educational simulation."""
     return [{"role": "system", "content": system}, {"role": "user", "content": json.dumps(summary, ensure_ascii=False)}]

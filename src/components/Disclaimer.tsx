@@ -1,4 +1,4 @@
-export const DISCLAIMER = "Simulación educativa. No es asesoramiento financiero.";
+export const DISCLAIMER = "Simulation only — not financial advice.";
 
 export function Disclaimer() {
   return (

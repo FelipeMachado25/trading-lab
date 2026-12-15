@@ -35,12 +35,12 @@ export function OrderTicket({ symbol, lastClose }: { symbol: string; lastClose: 
         body: JSON.stringify({ symbol, side, type, qty: q, limitPrice: type === "limit" ? Number(limit.replace(",", ".")) : null }),
       });
       const body = await r.json();
-      if (!r.ok) return setMsg({ ok: false, text: body.error ?? "No se pudo enviar la orden." });
+      if (!r.ok) return setMsg({ ok: false, text: body.error ?? "Could not send the order." });
       setMsg({
         ok: true,
         text: type === "market"
-          ? `Orden simulada enviada: se ejecutará a la apertura de la próxima vela de ${symbol}.`
-          : `Orden límite enviada: se ejecutará si ${symbol} toca ${limit}.`,
+          ? `Simulated order sent: it fills at the next open of ${symbol}.`
+          : `Limit order sent: it fills if ${symbol} touches ${limit}.`,
       });
       setQty("");
       await sync();
@@ -50,7 +50,7 @@ export function OrderTicket({ symbol, lastClose }: { symbol: string; lastClose: 
   }
 
   if (!ccy) {
-    return <p className="rounded-xl border border-dashed border-border px-3 py-3 text-[12px] text-muted">{symbol} no se puede operar en la simulación (solo acciones y ETF en USD o EUR).</p>;
+    return <p className="rounded-xl border border-dashed border-border px-3 py-3 text-[12px] text-muted">{symbol} can’t be traded in the simulation (only USD or EUR stocks and ETFs).</p>;
   }
 
   return (
@@ -59,36 +59,36 @@ export function OrderTicket({ symbol, lastClose }: { symbol: string; lastClose: 
         <div className="flex rounded-lg border border-border p-0.5">
           {(["buy", "sell"] as const).map((s) => (
             <button type="button" key={s} onClick={() => setSide(s)} className={`rounded-md px-3 py-1.5 font-mono text-[12px] ${side === s ? (s === "buy" ? "bg-accent text-black" : "bg-[#ff5c5c] text-black") : "text-muted"}`}>
-              {s === "buy" ? "Comprar" : "Vender"}
+              {s === "buy" ? "Buy" : "Sell"}
             </button>
           ))}
         </div>
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] text-muted">Cantidad</span>
+          <span className="font-mono text-[10px] text-muted">Quantity</span>
           <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" className="w-24 rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[13px] outline-none focus:border-[#3d4a1c]" />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[10px] text-muted">Tipo</span>
+          <span className="font-mono text-[10px] text-muted">Type</span>
           <select value={type} onChange={(e) => setType(e.target.value as "market" | "limit")} className="rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[13px] outline-none">
-            <option value="market">Mercado</option>
-            <option value="limit">Límite</option>
+            <option value="market">Market</option>
+            <option value="limit">Limit</option>
           </select>
         </label>
         {type === "limit" && (
           <label className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] text-muted">Precio límite ({ccy === "EUR" ? "€" : "$"})</span>
+            <span className="font-mono text-[10px] text-muted">Limit price ({ccy === "EUR" ? "€, local price" : "$"})</span>
             <input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder={lastClose?.toFixed(2) ?? ""} className="w-28 rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[13px] outline-none focus:border-[#3d4a1c]" />
           </label>
         )}
         <button disabled={sending || !(q > 0)} className="rounded-lg bg-[#1f1f1f] px-4 py-2 font-mono text-[12px] text-foreground hover:bg-[#262626] disabled:opacity-40">
-          {sending ? "Enviando…" : "Enviar orden simulada"}
+          {sending ? "Sending…" : "Simulated order"}
         </button>
       </div>
       <p className="mt-2 font-mono text-[10.5px] text-muted">
         {estimate != null && <>≈ {money(estimate)} · </>}
-        Tienes {qtyFmt(held)} {symbol}
-        {summary && <> · efectivo {money(summary.valuation.cash)} · máx. por posición {money(cap)}</>}
-        {summary && <> · comisión {summary.config.commissionEur} € · deslizamiento {(summary.config.slippage * 100).toLocaleString("es-ES")} %</>}
+        You hold {qtyFmt(held)} {symbol}
+        {summary && <> · cash {money(summary.valuation.cash)} · max per position {money(cap)}</>}
+        {summary && <> · fee {money(summary.config.commissionUsd)} per order · slippage {(summary.config.slippage * 100).toLocaleString("en-US")}%</>}
       </p>
       {msg && <p className={`mt-2 text-[12px] ${msg.ok ? "text-accent" : "text-warn"}`}>{msg.text}</p>}
     </form>

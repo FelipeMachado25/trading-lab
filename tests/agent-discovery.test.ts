@@ -29,7 +29,7 @@ describe("fase 7 · botón y lectura del motor de descubrimiento", () => {
     expect(JSON.parse(String(init.body))).toEqual({ ref: "main", inputs: { trigger: "manual" } });
 
     const busy = vi.fn().mockResolvedValueOnce(json({ workflow_runs: [{ status: "in_progress", conclusion: null, created_at: "x", html_url: "u", event: "workflow_dispatch" }] }));
-    expect(await dispatchDiscovery(cfg, busy)).toEqual({ error: "Ya hay una ejecución en marcha.", status: 409 });
+    expect(await dispatchDiscovery(cfg, busy)).toEqual({ error: "A run is already in progress.", status: 409 });
     expect(busy).toHaveBeenCalledTimes(1);
   });
 

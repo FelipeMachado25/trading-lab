@@ -8,7 +8,7 @@
 
 export interface PaperConfig {
   startingCash: number;
-  commissionEur: number;
+  commissionUsd: number; // fixed fee per order, in USD (same as the backtests)
   slippage: number; // 0.0005 = 0.05 %
   maxPositionPct: number; // 0.2 = 20 % of equity per symbol
 }
@@ -17,7 +17,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const num = (v: string | undefined, d: number) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d);
   return {
     startingCash: num(env.PAPER_STARTING_CASH, 1_000_000),
-    commissionEur: num(env.PAPER_COMMISSION_EUR, 1),
+    // PAPER_COMMISSION_USD wins; the older PAPER_COMMISSION_EUR is converted at 1.10, like the backtests.
+    commissionUsd: num(env.PAPER_COMMISSION_USD, Math.round(num(env.PAPER_COMMISSION_EUR, 1) * 110) / 100),
     slippage: num(env.PAPER_SLIPPAGE, 0.0005),
     maxPositionPct: num(env.PAPER_MAX_POSITION_PCT, 0.2),
   };
@@ -69,35 +70,35 @@ export interface ValidationContext {
 export function estimateBuyUsd(req: OrderRequest, ctx: ValidationContext, cfg: PaperConfig): number {
   const local = req.type === "limit" ? Number(req.limitPrice) : (ctx.lastPriceLocal ?? 0) * (1 + cfg.slippage);
   const fx = ctx.eurusd ?? 0;
-  return req.qty * toUsd(req.symbol, local, fx) + cfg.commissionEur * fx;
+  return req.qty * toUsd(req.symbol, local, fx) + cfg.commissionUsd;
 }
 
 /** Returns a message in Spanish when the order must be refused, or null when it can be placed. */
 export function validateOrder(state: AccountState, req: OrderRequest, ctx: ValidationContext, cfg: PaperConfig): string | null {
-  if (!Number.isFinite(req.qty) || req.qty <= 0) return "La cantidad debe ser mayor que 0.";
-  if (Math.abs(r4(req.qty) - req.qty) > EPS) return "La cantidad admite como máximo 4 decimales.";
-  if (req.side !== "buy" && req.side !== "sell") return "Solo se puede comprar o vender.";
-  if (req.type === "limit" && !(Number(req.limitPrice) > 0)) return "Indica un precio límite mayor que 0.";
-  if (req.type !== "market" && req.type !== "limit") return "Tipo de orden no válido.";
-  if (!currencyOf(req.symbol)) return `${req.symbol} no se puede operar en la simulación.`;
-  if (!ctx.lastPriceLocal || !ctx.eurusd) return `Sin precio reciente de ${req.symbol}. Pulsa Actualizar y vuelve a intentarlo.`;
+  if (!Number.isFinite(req.qty) || req.qty <= 0) return "Quantity must be greater than 0.";
+  if (Math.abs(r4(req.qty) - req.qty) > EPS) return "Quantity allows at most 4 decimals.";
+  if (req.side !== "buy" && req.side !== "sell") return "You can only buy or sell.";
+  if (req.type === "limit" && !(Number(req.limitPrice) > 0)) return "Enter a limit price greater than 0.";
+  if (req.type !== "market" && req.type !== "limit") return "Invalid order type.";
+  if (!currencyOf(req.symbol)) return `${req.symbol} can't be traded in the simulation.`;
+  if (!ctx.lastPriceLocal || !ctx.eurusd) return `No recent price for ${req.symbol}. Press Refresh and try again.`;
 
   if (req.side === "sell") {
     const available = (state.positions[req.symbol]?.qty ?? 0) - ctx.reservedQty;
-    if (req.qty > available + EPS) return `No tienes suficientes ${req.symbol} para vender (disponibles: ${r4(Math.max(available, 0))}).`;
+    if (req.qty > available + EPS) return `You don't hold enough ${req.symbol} to sell (available: ${r4(Math.max(available, 0))}).`;
     return null;
   }
 
   const est = estimateBuyUsd(req, ctx, cfg);
   const freeCash = state.cash - ctx.reservedCash;
-  if (est > freeCash + EPS) return `Efectivo insuficiente: necesitas ${est.toFixed(2)} $ y tienes ${Math.max(freeCash, 0).toFixed(2)} $ libres.`;
+  if (est > freeCash + EPS) return `Not enough cash: you need $${est.toFixed(2)} and have $${Math.max(freeCash, 0).toFixed(2)} free.`;
 
   const equity = state.cash + Object.entries(state.positions).reduce((s, [sym, p]) => s + p.qty * (ctx.lastUsd[sym] ?? p.avgCost), 0);
   const held = (state.positions[req.symbol]?.qty ?? 0) * (ctx.lastUsd[req.symbol] ?? 0);
   const after = held + ctx.pendingBuyUsdSameSymbol + est;
   const cap = cfg.maxPositionPct * equity;
   if (after > cap + EPS) {
-    return `Supera el límite del ${Math.round(cfg.maxPositionPct * 100)} % por posición: máximo ${cap.toFixed(2)} $ en ${req.symbol} (quedaría en ${after.toFixed(2)} $).`;
+    return `Over the ${Math.round(cfg.maxPositionPct * 100)}% per-position limit: max $${cap.toFixed(2)} in ${req.symbol} (it would be $${after.toFixed(2)}).`;
   }
   return null;
 }
@@ -126,13 +127,13 @@ export function applyFill(
   const pos = positions[f.symbol];
   if (f.side === "buy") {
     const cost = f.qty * f.priceUsd + f.commissionUsd;
-    if (cost > state.cash + EPS) return { error: "Efectivo insuficiente al ejecutar la orden." };
+    if (cost > state.cash + EPS) return { error: "Not enough cash when filling the order." };
     const qty = r4((pos?.qty ?? 0) + f.qty);
     const basis = (pos ? pos.qty * pos.avgCost : 0) + f.qty * f.priceUsd + f.commissionUsd;
     positions[f.symbol] = { qty, avgCost: basis / qty };
     return { state: { cash: state.cash - cost, positions }, realizedPnl: 0 };
   }
-  if (!pos || f.qty > pos.qty + EPS) return { error: "No hay suficientes acciones al ejecutar la venta." };
+  if (!pos || f.qty > pos.qty + EPS) return { error: "Not enough shares when filling the sale." };
   const realizedPnl = (f.priceUsd - pos.avgCost) * f.qty - f.commissionUsd;
   const left = r4(pos.qty - f.qty);
   if (left <= EPS) delete positions[f.symbol];
@@ -163,7 +164,7 @@ export function processOrders(
     const fx = eurusdAt(hit.bar.ts);
     if (!fx) continue; // no FX for that day yet: try again later
     const priceUsd = toUsd(o.symbol, hit.priceLocal, fx);
-    const commissionUsd = cfg.commissionEur * fx;
+    const commissionUsd = cfg.commissionUsd;
     const res = applyFill(state, { symbol: o.symbol, side: o.side, qty: o.qty, priceUsd, commissionUsd });
     if ("error" in res) {
       rejected.push({ id: o.id, reason: res.error });

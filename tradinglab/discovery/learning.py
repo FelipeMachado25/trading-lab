@@ -26,18 +26,18 @@ _LABEL_HINTS = [("bb", "bollinger"), ("bollinger", "bollinger"), ("macd", "macd"
                 ("momentum", "ret"), ("mom", "ret"), ("rank", "rank"), ("sma", "sma"), ("trend", "sma")]
 
 SEED_WINNERS = [
-    {"señal": "Tendencia clásica 50/200 (ejemplo de la fase 6, aceptada)",
+    {"signal": "Classic 50/200 trend (accepted example)",
      "entry": "sma(close, fast) > sma(close, slow) and rsi(close, 14) < 70", "exit": "sma(close, fast) < sma(close, slow)",
-     "params": {"fast": 50, "slow": 200}, "porQuéFunciona": "está invertida casi siempre que el mercado sube y solo sale en tendencias bajistas largas"},
-    {"señal": "Los más fuertes en tendencia (ejemplo de la fase 6, aceptada)",
+     "params": {"fast": 50, "slow": 200}, "whyItWorks": "it is invested almost whenever the market rises and only exits in long downtrends"},
+    {"signal": "Strongest in trend (accepted example)",
      "entry": "rank(ret(close, mom)) > 0.6 and close > sma(close, slow)", "exit": None,
-     "params": {"mom": 126, "slow": 200}, "porQuéFunciona": "rota hacia los activos que más suben del universo y evita los que están bajo su media de 200"},
+     "params": {"mom": 126, "slow": 200}, "whyItWorks": "rotates into the universe's strongest risers and avoids those below their 200-day average"},
 ]
 
 LESSONS = [
-    "SPY sube mucho en esta ventana: una señal que pasa poco tiempo invertida no puede ganarle en rentabilidad.",
-    "Las reversiones a la media de corto plazo (RSI2, rebote en banda inferior, z-score negativo) llevan todas rechazadas: entran poco y tarde.",
-    "Lo que pasa el filtro está invertido la mayor parte del tiempo y sale solo en caídas largas, o rota hacia los activos más fuertes con rank().",
+    "SPY rises a lot in this window: a signal that is rarely invested cannot beat it on return.",
+    "Short-term mean reversion (RSI2, lower-band bounce, negative z-score) has been rejected every time: it gets in too little and too late.",
+    "What passes the filter is invested most of the time and exits only in long drops, or rotates into the strongest assets with rank().",
 ]
 
 
@@ -56,7 +56,7 @@ def family(spec: dict) -> str:
 def family_from_label(label: str) -> str:
     words = set(re.split(r"[^a-z0-9]+", (label or "").lower()))
     found = sorted({fam for hint, fam in _LABEL_HINTS if any(w.startswith(hint) for w in words)})
-    return "+".join(found) or "desconocida"
+    return "+".join(found) or "unknown"
 
 
 def _gap(t: dict) -> float | None:
@@ -70,28 +70,28 @@ def build_history(trials: list[dict], retired: list[dict], active: list[dict]) -
     fams: dict[str, dict] = {}
     for t in trials:
         f = t.get("family") or family_from_label(t.get("label", ""))
-        s = fams.setdefault(f, {"probadas": 0, "aceptadas": 0, "mejorFrenteASpy": None})
-        s["probadas"] += 1
-        s["aceptadas"] += bool(t.get("accepted"))
+        s = fams.setdefault(f, {"tested": 0, "accepted": 0, "bestVsSpy": None})
+        s["tested"] += 1
+        s["accepted"] += bool(t.get("accepted"))
         g = _gap(t)
-        if g is not None and (s["mejorFrenteASpy"] is None or g > s["mejorFrenteASpy"]):
-            s["mejorFrenteASpy"] = round(g, 4)
+        if g is not None and (s["bestVsSpy"] is None or g > s["bestVsSpy"]):
+            s["bestVsSpy"] = round(g, 4)
     # A family that holds a known winner is never exhausted: its variations are exactly what we want explored.
     protected = {family(w) for w in SEED_WINNERS} | {t.get("family") for t in trials if t.get("accepted")}
     exhausted = sorted(f for f, s in fams.items()
-                       if f != "desconocida" and f not in protected and s["probadas"] >= EXHAUST_AFTER and not s["aceptadas"])
+                       if f != "unknown" and f not in protected and s["tested"] >= EXHAUST_AFTER and not s["accepted"])
     near = sorted((t for t in trials if t.get("spec") and _gap(t) is not None and not t.get("accepted")), key=lambda t: -_gap(t))[:NEAR_MISSES]
-    winners = [{"señal": t["label"], "entry": t["spec"]["entry"], "exit": t["spec"].get("exit"), "params": t["spec"].get("params")}
+    winners = [{"signal": t["label"], "entry": t["spec"]["entry"], "exit": t["spec"].get("exit"), "params": t["spec"].get("params")}
                for t in trials if t.get("accepted") and t.get("spec")][:6]
     return {
-        "lecciones": LESSONS,
-        "familias": fams,
-        "familiasAgotadas": exhausted,
-        "casiPasan": [{"señal": t["label"], "familia": t.get("family"), "entry": t["spec"]["entry"], "exit": t["spec"].get("exit"),
+        "lessons": LESSONS,
+        "families": fams,
+        "exhaustedFamilies": exhausted,
+        "nearMisses": [{"signal": t["label"], "family": t.get("family"), "entry": t["spec"]["entry"], "exit": t["spec"].get("exit"),
                        "params": t["spec"].get("params"), "walkForward": t["metrics"]["walkForward"].get("totalReturn"),
-                       "spyWalkForward": t["metrics"].get("spyWalkForward"), "motivo": t.get("reason")} for t in near],
-        "ganadoras": winners + SEED_WINNERS,
-        "últimasProbadas": [{"señal": t["label"], "aceptada": t["accepted"], "motivo": t["reason"]} for t in trials[:10]],
-        "retiradas": retired,
-        "activas": active,
+                       "spyWalkForward": t["metrics"].get("spyWalkForward"), "reason": t.get("reason")} for t in near],
+        "winners": winners + SEED_WINNERS,
+        "lastTested": [{"signal": t["label"], "accepted": t["accepted"], "reason": t["reason"]} for t in trials[:10]],
+        "retired": retired,
+        "active": active,
     }

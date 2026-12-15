@@ -67,25 +67,25 @@ class Op:
 
 
 FUNCTIONS: dict[str, Op] = {
-    "sma": Op("xw", "sma(x, n): media simple de n sesiones", lambda x, n: x.rolling(n).mean()),
-    "ema": Op("xw", "ema(x, n): media exponencial de n sesiones", _ema),
-    "rsi": Op("xw", "rsi(x, n): RSI de Wilder (0–100)", _rsi),
-    "macd": Op("xww", "macd(x, rápida, lenta): línea MACD: ema rápida − ema lenta", lambda x, f, s: _ema(x, f) - _ema(x, s)),
-    "macd_signal": Op("xwww", "macd_signal(x, rápida, lenta, señal): señal del MACD: ema de g sesiones de la línea MACD", lambda x, f, s, g: _ema(_ema(x, f) - _ema(x, s), g)),
-    "bb_upper": Op("xwk", "bb_upper(x, n, k): banda de Bollinger superior: media + k desviaciones", lambda x, n, k: x.rolling(n).mean() + k * x.rolling(n).std(ddof=0)),
-    "bb_lower": Op("xwk", "bb_lower(x, n, k): banda de Bollinger inferior: media − k desviaciones", lambda x, n, k: x.rolling(n).mean() - k * x.rolling(n).std(ddof=0)),
-    "ret": Op("xw", "ret(x, n): rentabilidad de las últimas n sesiones (0.05 = 5 %)", lambda x, n: x / x.shift(n) - 1),
-    "volatility": Op("xw", "volatility(x, n): volatilidad anualizada de n sesiones (0.2 = 20 %)", lambda x, n: x.pct_change(fill_method=None).rolling(n).std() * math.sqrt(252)),
-    "highest": Op("xw", "highest(x, n): máximo de las últimas n sesiones, incluida la de hoy (para rupturas: close > lag(highest(close, n), 1))", lambda x, n: x.rolling(n).max()),
-    "lowest": Op("xw", "lowest(x, n): mínimo de las últimas n sesiones, incluida la de hoy (para rupturas: close < lag(lowest(close, n), 1))", lambda x, n: x.rolling(n).min()),
-    "zscore": Op("xw", "zscore(x, n): desviaciones respecto a la media de n sesiones", lambda x, n: (x - x.rolling(n).mean()) / x.rolling(n).std(ddof=0)),
-    "lag": Op("xw", "lag(x, n): valor de hace n sesiones", lambda x, n: _shift(x, n)),
-    "rank": Op("x", "rank(x): posición entre los activos del universo ese día (0 peor … 1 mejor)", lambda x: x.rank(axis=1, pct=True)),
-    "cross_above": Op("xx", "cross_above(a, b): verdadero el día que a cruza por encima de b", lambda a, b: (a > b) & (_shift(a, 1) <= _shift(b, 1))),
-    "cross_below": Op("xx", "cross_below(a, b): verdadero el día que a cruza por debajo de b", lambda a, b: (a < b) & (_shift(a, 1) >= _shift(b, 1))),
-    "abs": Op("x", "abs(x): valor absoluto", lambda x: x.abs() if isinstance(x, pd.DataFrame) else abs(x)),
-    "min": Op("xx", "min(a, b): el menor de dos valores", lambda a, b: np.minimum(a, b)),
-    "max": Op("xx", "max(a, b): el mayor de dos valores", lambda a, b: np.maximum(a, b)),
+    "sma": Op("xw", "sma(x, n): simple average of n sessions", lambda x, n: x.rolling(n).mean()),
+    "ema": Op("xw", "ema(x, n): exponential average of n sessions", _ema),
+    "rsi": Op("xw", "rsi(x, n): Wilder's RSI (0–100)", _rsi),
+    "macd": Op("xww", "macd(x, fast, slow): MACD line: fast ema − slow ema", lambda x, f, s: _ema(x, f) - _ema(x, s)),
+    "macd_signal": Op("xwww", "macd_signal(x, fast, slow, signal): MACD signal: ema of g sessions of the MACD line", lambda x, f, s, g: _ema(_ema(x, f) - _ema(x, s), g)),
+    "bb_upper": Op("xwk", "bb_upper(x, n, k): upper Bollinger band: average + k deviations", lambda x, n, k: x.rolling(n).mean() + k * x.rolling(n).std(ddof=0)),
+    "bb_lower": Op("xwk", "bb_lower(x, n, k): lower Bollinger band: average − k deviations", lambda x, n, k: x.rolling(n).mean() - k * x.rolling(n).std(ddof=0)),
+    "ret": Op("xw", "ret(x, n): return over the last n sessions (0.05 = 5%)", lambda x, n: x / x.shift(n) - 1),
+    "volatility": Op("xw", "volatility(x, n): annualized volatility of n sessions (0.2 = 20%)", lambda x, n: x.pct_change(fill_method=None).rolling(n).std() * math.sqrt(252)),
+    "highest": Op("xw", "highest(x, n): highest of the last n sessions, today included (for breakouts: close > lag(highest(close, n), 1))", lambda x, n: x.rolling(n).max()),
+    "lowest": Op("xw", "lowest(x, n): lowest of the last n sessions, today included (for breakdowns: close < lag(lowest(close, n), 1))", lambda x, n: x.rolling(n).min()),
+    "zscore": Op("xw", "zscore(x, n): deviations from the n-session average", lambda x, n: (x - x.rolling(n).mean()) / x.rolling(n).std(ddof=0)),
+    "lag": Op("xw", "lag(x, n): value n sessions ago", lambda x, n: _shift(x, n)),
+    "rank": Op("x", "rank(x): position among the universe's assets that day (0 worst … 1 best)", lambda x: x.rank(axis=1, pct=True)),
+    "cross_above": Op("xx", "cross_above(a, b): true on the day a crosses above b", lambda a, b: (a > b) & (_shift(a, 1) <= _shift(b, 1))),
+    "cross_below": Op("xx", "cross_below(a, b): true on the day a crosses below b", lambda a, b: (a < b) & (_shift(a, 1) >= _shift(b, 1))),
+    "abs": Op("x", "abs(x): absolute value", lambda x: x.abs() if isinstance(x, pd.DataFrame) else abs(x)),
+    "min": Op("xx", "min(a, b): the smaller of two values", lambda a, b: np.minimum(a, b)),
+    "max": Op("xx", "max(a, b): the larger of two values", lambda a, b: np.maximum(a, b)),
 }
 COMPARE = ("<=", ">=", "==", "!=", "<", ">")
 ARITH = ("+", "-", "*", "/")
@@ -103,9 +103,9 @@ _TOKEN = re.compile(r"\s*(?:(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(<=|>=|==|!
 
 def tokenize(text: str) -> list[str]:
     if not isinstance(text, str) or not text.strip():
-        raise FormulaError("La fórmula está vacía.")
+        raise FormulaError("The formula is empty.")
     if len(text) > MAX_LEN:
-        raise FormulaError(f"La fórmula es demasiado larga (máximo {MAX_LEN} caracteres).")
+        raise FormulaError(f"The formula is too long (max {MAX_LEN} characters).")
     out, pos = [], 0
     while pos < len(text):
         if text[pos:].strip() == "":
@@ -115,7 +115,7 @@ def tokenize(text: str) -> list[str]:
             at = pos + len(text[pos:]) - len(text[pos:].lstrip())
             bad = text[at]
             snippet = text[max(0, at - 15): at + 15]
-            raise FormulaError(f"Carácter no permitido en la fórmula: «{bad}» (en «{snippet}»).")
+            raise FormulaError(f"Character not allowed in the formula: \"{bad}\" (in \"{snippet}\").")
         out.append(m.group(1) or m.group(2) or m.group(3))
         pos = m.end()
     return out
@@ -134,26 +134,26 @@ class _Parser:
     def take(self, expected: str | None = None) -> str:
         tok = self.peek()
         if tok is None or (expected is not None and tok != expected):
-            raise FormulaError(f"Se esperaba «{expected}»." if expected else "La fórmula termina antes de tiempo.")
+            raise FormulaError(f"Expected \"{expected}\"." if expected else "The formula ends too early.")
         self.i += 1
         return tok
 
     def node(self, n, depth: int):
         self.nodes += 1
         if self.nodes > MAX_NODES:
-            raise FormulaError(f"La fórmula es demasiado compleja (máximo {MAX_NODES} elementos).")
+            raise FormulaError(f"The formula is too complex (max {MAX_NODES} elements).")
         return n
 
     def nest(self, delta: int) -> None:
         """Parentheses and function calls: at most MAX_DEPTH levels."""
         self.depth += delta
         if self.depth > MAX_DEPTH:
-            raise FormulaError("La fórmula está demasiado anidada.")
+            raise FormulaError("The formula is nested too deeply.")
 
     def parse(self):
         tree = self.or_(0)
         if self.peek() is not None:
-            raise FormulaError(f"Sobra texto al final de la fórmula: «{self.peek()}».")
+            raise FormulaError(f"Extra text at the end of the formula: \"{self.peek()}\".")
         return tree
 
     def or_(self, d):
@@ -182,7 +182,7 @@ class _Parser:
             op = self.take()
             a = self.node(("cmp", op, a, self.sum(d + 1)), d)
             if self.peek() in COMPARE:
-                raise FormulaError("Encadena comparaciones con «and» (por ejemplo: a < b and b < c).")
+                raise FormulaError("Chain comparisons with \"and\" (for example: a < b and b < c).")
         return a
 
     def sum(self, d):
@@ -218,7 +218,7 @@ class _Parser:
         if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", tok):
             if self.peek() == "(":
                 if tok not in FUNCTIONS:
-                    raise FormulaError(f"La función «{tok}» no está en la lista permitida.")
+                    raise FormulaError(f"The function \"{tok}\" is not in the allowed list.")
                 self.take("(")
                 self.nest(1)
                 args = []
@@ -231,19 +231,19 @@ class _Parser:
                 self.nest(-1)
                 op = FUNCTIONS[tok]
                 if len(args) != len(op.args):
-                    raise FormulaError(f"«{tok}» necesita {len(op.args)} argumento(s) y recibió {len(args)}.")
+                    raise FormulaError(f"\"{tok}\" needs {len(op.args)} argument(s) and got {len(args)}.")
                 for kind, a in zip(op.args, args):
                     if kind in "wk" and a[0] not in ("num", "param"):
-                        raise FormulaError(f"En «{tok}», los periodos y factores deben ser un número o un parámetro.")
+                        raise FormulaError(f"In \"{tok}\", periods and factors must be a number or a parameter.")
                 return self.node(("call", tok, args), d)
             if tok in SERIES:
                 return self.node(("series", tok), d)
             if tok in self.params:
                 return self.node(("param", tok), d)
             if tok in FUNCTIONS:
-                raise FormulaError(f"«{tok}» es una función: úsala con paréntesis.")
-            raise FormulaError(f"«{tok}» no es una serie, parámetro ni función permitida.")
-        raise FormulaError(f"Símbolo inesperado: «{tok}».")
+                raise FormulaError(f"\"{tok}\" is a function: use it with parentheses.")
+            raise FormulaError(f"\"{tok}\" is not an allowed series, parameter or function.")
+        raise FormulaError(f"Unexpected symbol: \"{tok}\".")
 
 
 def parse(text: str, params: dict) -> tuple:
@@ -270,11 +270,11 @@ def check_scalars(tree, p: dict) -> None:
             if k == "w":
                 v = _scalar(a, p)
                 if v != int(v) or not WINDOW_MIN <= v <= WINDOW_MAX:
-                    raise FormulaError(f"En «{tree[1]}», el periodo debe ser un entero entre {WINDOW_MIN} y {WINDOW_MAX} (vale {v:g}).")
+                    raise FormulaError(f"In \"{tree[1]}\", the period must be an integer between {WINDOW_MIN} and {WINDOW_MAX} (got {v:g}).")
             elif k == "k":
                 v = _scalar(a, p)
                 if not math.isfinite(v) or not 0 < v <= 10:
-                    raise FormulaError(f"En «{tree[1]}», el factor debe estar entre 0 y 10 (vale {v:g}).")
+                    raise FormulaError(f"In \"{tree[1]}\", the factor must be between 0 and 10 (got {v:g}).")
             else:
                 check_scalars(a, p)
     elif kind in ("bin", "cmp"):
@@ -341,20 +341,20 @@ def as_bool(v, close: pd.DataFrame) -> pd.DataFrame:
 def validate(spec: dict) -> dict:
     """Checks a proposal and returns its normalized form, or raises FormulaError with the reason."""
     if not isinstance(spec, dict):
-        raise FormulaError("La propuesta no es un objeto JSON.")
+        raise FormulaError("The proposal is not a JSON object.")
     label = str(spec.get("name") or spec.get("label") or "").strip()[:60]
     if not label:
-        raise FormulaError("La propuesta no tiene nombre.")
+        raise FormulaError("The proposal has no name.")
     idea = str(spec.get("idea") or "").strip()[:600]
     raw_params = spec.get("params") or {}
     if not isinstance(raw_params, dict) or len(raw_params) > MAX_PARAMS:
-        raise FormulaError(f"Los parámetros deben ser un objeto con como máximo {MAX_PARAMS} valores.")
+        raise FormulaError(f"Parameters must be an object with at most {MAX_PARAMS} values.")
     params: dict[str, float] = {}
     for k, v in raw_params.items():
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,19}", str(k)) or k in FUNCTIONS or k in SERIES or k in KEYWORDS:
-            raise FormulaError(f"Nombre de parámetro no válido: «{k}».")
+            raise FormulaError(f"Invalid parameter name: \"{k}\".")
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v) > 1000:
-            raise FormulaError(f"El parámetro «{k}» debe ser un número entre −1000 y 1000.")
+            raise FormulaError(f"Parameter \"{k}\" must be a number between −1000 and 1000.")
         params[k] = int(v) if float(v).is_integer() else float(v)
     entry = str(spec.get("entry") or "").strip()
     exit_ = spec.get("exit")
@@ -370,15 +370,15 @@ def _grid(raw, params: dict, trees: list) -> dict[str, list]:
     if not raw:
         return {}
     if not isinstance(raw, dict):
-        raise FormulaError("La rejilla debe ser un objeto {parámetro: [valores]}.")
+        raise FormulaError("The grid must be an object {parameter: [values]}.")
     grid = {}
     for k, values in raw.items():
         if k not in params:
-            raise FormulaError(f"La rejilla usa «{k}», que no es un parámetro.")
+            raise FormulaError(f"The grid uses \"{k}\", which is not a parameter.")
         if not isinstance(values, list) or not values or len(values) > 5:
-            raise FormulaError(f"La rejilla de «{k}» debe tener entre 1 y 5 valores.")
+            raise FormulaError(f"The grid for \"{k}\" must have 1 to 5 values.")
         if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in values):
-            raise FormulaError(f"La rejilla de «{k}» solo admite números.")
+            raise FormulaError(f"The grid for \"{k}\" only accepts numbers.")
         grid[k] = [int(v) if float(v).is_integer() else float(v) for v in values]
     for k in grid:  # the declared value is always tried
         if params[k] not in grid[k]:

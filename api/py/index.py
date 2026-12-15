@@ -68,6 +68,39 @@ def quotes(symbols: str, cache: MarketCache = Depends(make_cache)):
     return {"quotes": quotes_payload(cache, syms)}
 
 
+_REPLAY: dict[str, dict] = {}
+
+
+def make_repo():
+    """Read-only access to the bars table: REPLAY_DATABASE_URL if set (e.g. another database's bars), else DATABASE_URL.
+    Overridden in tests."""
+    import psycopg
+
+    from tradinglab.db import PgRepo
+
+    url = os.environ.get("REPLAY_DATABASE_URL") or os.environ.get("DATABASE_URL")
+    if not url:
+        raise HTTPException(status_code=503, detail="DATABASE_URL is not set")
+    with psycopg.connect(url, connect_timeout=10, autocommit=True) as conn:
+        conn.execute("set session characteristics as transaction read only")  # this connection can never write
+        yield PgRepo(conn)
+
+
+@app.get("/api/py/replay", dependencies=[Depends(require_token)])
+def strategy_replay(repo=Depends(make_repo)):
+    """Historical replay of four strategies (read-only, from cached bars). Computed once per process."""
+    from tradinglab import replay
+
+    if replay.AS_OF not in _REPLAY:
+        if len(replay.SIGNALS) < 2:
+            raise HTTPException(status_code=503, detail="replay signals are not configured")
+        try:
+            _REPLAY[replay.AS_OF] = replay.replay(replay.db_loader(repo))
+        except (ValueError, KeyError, IndexError) as exc:
+            raise HTTPException(status_code=422, detail=f"not enough data for the replay: {exc}")
+    return _REPLAY[replay.AS_OF]
+
+
 @app.post("/api/py/lab/prepare", dependencies=[Depends(require_token)])
 def lab_prepare(symbol: str, cache: MarketCache = Depends(make_cache)):
     """Step 1 of the tournament, one symbol per call: make sure 5 years of daily bars are cached."""

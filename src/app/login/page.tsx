@@ -7,10 +7,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6">
         <p className="font-mono text-[10px] tracking-[0.25em] text-accent">{process.env.NEXT_PUBLIC_BRAND || "T R A D I N G · L A B"}</p>
         <h1 className="mt-2 text-2xl font-semibold">Trading Lab</h1>
-        <p className="mt-1 text-sm text-muted">Acceso privado.</p>
+        <p className="mt-1 text-sm text-muted">Private access.</p>
         {error && (
           <p className="mt-4 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">
-            Esta cuenta no tiene acceso.
+            This account has no access.
           </p>
         )}
         <form
@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           }}
         >
           <button type="submit" className="mt-6 w-full rounded-xl bg-accent px-4 py-3 font-mono text-sm font-bold text-black hover:brightness-95">
-            Entrar con GitHub
+            Sign in with GitHub
           </button>
         </form>
       </div>

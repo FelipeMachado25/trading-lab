@@ -62,7 +62,7 @@ export function summarizeBars(symbol: string, bars: DailyBar[]) {
 }
 
 export async function buildContext(c: PoolClient, symbol: string | null) {
-  const out: Record<string, unknown> = { asOf: new Date().toISOString().slice(0, 10), currency: "USD; los valores europeos (.MC, .PA…) cotizan en EUR" };
+  const out: Record<string, unknown> = { asOf: new Date().toISOString().slice(0, 10), currency: "USD; European stocks (.MC, .PA…) are quoted in EUR" };
 
   if (symbol) {
     const rows = (await c.query(
@@ -83,7 +83,7 @@ export async function buildContext(c: PoolClient, symbol: string | null) {
         cagrFull: pct(s.metrics.full.cagr), sharpe: r2(s.metrics.full.sharpe), maxDrawdown: pct(s.metrics.full.maxDrawdown),
         trades: s.metrics.full.trades, oosTotalReturn: pct(s.metrics.outOfSample.totalReturn),
         walkForwardTotalReturn: pct(s.walkForward?.metrics.totalReturn),
-        disqualified: s.disqualified.map((d) => `${d.code} (${r4(d.value)} vs límite ${d.limit})`),
+        disqualified: s.disqualified.map((d) => `${d.code} (${r4(d.value)} vs limit ${d.limit})`),
         adoptable: s.adoptable,
       })),
     };

@@ -20,11 +20,12 @@ MAX_TRADES_STORED = 400
 
 
 def costs_from_env() -> Costs:
-    eurusd = 1.10
+    # Same rule as src/lib/paper/core.ts: a fixed USD fee; the older PAPER_COMMISSION_EUR is converted at 1.10.
+    usd = os.environ.get("PAPER_COMMISSION_USD")
     return Costs(
         capital=float(os.environ.get("PAPER_STARTING_CASH", 1_000_000)),
         slippage=float(os.environ.get("PAPER_SLIPPAGE", 0.0005)),
-        commission=float(os.environ.get("PAPER_COMMISSION_EUR", 1)) * eurusd,
+        commission=float(usd) if usd else float(os.environ.get("PAPER_COMMISSION_EUR", 1)) * 1.10,
     )
 
 

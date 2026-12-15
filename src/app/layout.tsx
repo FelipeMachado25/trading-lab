@@ -7,7 +7,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono-app", subsets: ["latin"] })
 
 export const metadata: Metadata = {
   title: process.env.NEXT_PUBLIC_BRAND ? `${process.env.NEXT_PUBLIC_BRAND.replace(/ /g, "")} · Trading Lab` : "Trading Lab",
-  description: "Simulación educativa de trading. No es asesoramiento financiero.",
+  description: "Trading simulation for learning. Simulation only — not financial advice.",
   robots: { index: false, follow: false },
 };
 

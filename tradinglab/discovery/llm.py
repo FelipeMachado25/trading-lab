@@ -50,7 +50,7 @@ class LlmClient:
 
     def _slot(self) -> None:
         if self.used >= self.budget:
-            raise BudgetExhausted(f"presupuesto de {self.budget} peticiones agotado")
+            raise BudgetExhausted(f"budget of {self.budget} requests used up")
         waited = 0.0
         while not self.take_slot():  # the limiter is full: wait for a slot instead of exceeding 30/min
             if waited >= self.slot_wait_s:
@@ -60,7 +60,7 @@ class LlmClient:
         self.used += 1
 
     def complete(self, messages: list[dict], max_tokens: int = 4000) -> str:
-        last = "sin respuesta"
+        last = "no answer"
         for model, timeout in self.models:
             for attempt in range(len(RETRY_DELAYS) + 1):
                 self._slot()
@@ -78,7 +78,7 @@ class LlmClient:
                     text = re.sub(r"<think>[\s\S]*?</think>", "", text).strip()
                     if text:
                         return text
-                    last = f"{model}: respuesta vacía"
+                    last = f"{model}: empty answer"
                     break
                 except urllib.error.HTTPError as e:
                     last = f"{model}: HTTP {e.code}"
@@ -104,7 +104,7 @@ def client_from_env(env, take_slot: Callable[[], bool]) -> LlmClient | None:
         return None
     names = [m.strip() for m in (env.get("LLM_MODEL") or "").split(",") if m.strip()]
     if base and not names:
-        raise ValueError("LLM_BASE_URL necesita LLM_MODEL (por ejemplo qwen3:14b en Ollama).")
+        raise ValueError("LLM_BASE_URL needs LLM_MODEL (for example qwen3:14b on Ollama).")
     timeout = int(env.get("LLM_TIMEOUT") or (LOCAL_TIMEOUT if base else 55))
     models = tuple((m, timeout) for m in names) if names else DEFAULT_MODELS
     budget = int(env.get("DISCOVERY_REQUEST_BUDGET", 60) or 60)
