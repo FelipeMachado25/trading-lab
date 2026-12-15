@@ -1,4 +1,4 @@
-import type { PoolClient } from "@neondatabase/serverless";
+import type { PoolClient } from "@/lib/db";
 import { journalOverview } from "@/lib/lab/journal";
 import { activeAdoptions, latestRun } from "@/lib/lab/repo";
 

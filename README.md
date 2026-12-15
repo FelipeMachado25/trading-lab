@@ -1,12 +1,15 @@
 # Trading Lab
 
+> [!WARNING]
+> **Educational, simulation only, not financial advice.** No real money and no real orders, ever. Past or simulated results do not predict future returns.
+
 **A personal lab to learn trading without risking a cent.** Market data, a paper portfolio, a strategy tournament
 that refuses to fool itself, a daily journal of *promised vs. real*, and an AI agent that explains, proposes
 strategies, tests them on the spot, and keeps discovering new ones on its own.
 
 Self-hosted: download it, run it on your computer, bring your own model (NVIDIA's free Nemotron or one running at home).
 
-> Educational simulation. Not financial advice. No real money, no real orders. The interface is in Spanish.
+The interface is in Spanish; the code and docs are in English.
 
 ![Market tab](docs/screenshots/market.png)
 
@@ -58,20 +61,26 @@ flowchart LR
 |---|---|
 | Web | Next.js 16 (App Router), React 19, Tailwind 4, TradingView Lightweight Charts |
 | Quant | Python 3.12, FastAPI, pandas, a closed formula language (hand-written parser, 19 operators), CVXPY for Mean-CVaR allocation |
-| Data | Postgres (Neon works out of the box), daily bars from yfinance |
+| Data | Any Postgres (local, Docker, Neon, Supabase…), daily bars from yfinance |
 | AI | Any OpenAI-compatible endpoint: NVIDIA Nemotron (free tier) or a local model via Ollama / LM Studio / llama.cpp / vLLM |
 | Auth | `AUTH_MODE=local` (no login, this computer only) or GitHub login with an allowlist |
 | Quality | 100+ Node tests (Vitest), 130+ Python tests (pytest), secret scanning (gitleaks) on every push |
 
 ## Run it on your computer
 
-You need Node 20+, Python 3.12 and a Postgres database. A free [Neon](https://neon.tech) project is the easiest option.
+You need Node 20+, Python 3.12 and any Postgres 14+. Pick one:
+
+- **On your machine:** `brew install postgresql@17 && brew services start postgresql@17 && createdb trading_lab`, then use
+  `DATABASE_URL=postgresql://localhost/trading_lab`. With Docker:
+  `docker run -d --name trading-lab-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17`, then use
+  `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres`.
+- **In the cloud, free:** a [Neon](https://neon.tech) project. Its URL is detected automatically.
 
 ```bash
 git clone https://github.com/<you>/trading-lab && cd trading-lab
 npm install
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -r requirements-discovery.txt
-cp .env.example .env.local      # fill DATABASE_URL, PY_TOKEN_SECRET, CRON_SECRET (AUTH_MODE=local is already set)
+cp .env.example .env.local      # fill DATABASE_URL, PY_TOKEN_SECRET and CRON_SECRET (AUTH_MODE=local is already set)
 set -a && . ./.env.local && set +a && npm run db:migrate
 npm run dev:all                 # Python API + web on http://localhost:3000
 ```

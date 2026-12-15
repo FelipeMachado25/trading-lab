@@ -1,28 +1,10 @@
-import { Pool, type PoolClient } from "@neondatabase/serverless";
+import { type PoolClient, withTx } from "@/lib/db";
 import {
   FX_SYMBOL, asOf, currencyOf, estimateBuyUsd, loadConfig, processOrders, toUsd, validateOrder, valuation,
   type AccountState, type Bar, type OrderRequest, type PaperConfig, type PendingOrder,
 } from "./core";
 
-/** Runs `fn` in one transaction on a short-lived pool (serverless-friendly). */
-export async function withTx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
-  const pool = new Pool({ connectionString: url, connectionTimeoutMillis: 10_000 });
-  const c = await pool.connect();
-  try {
-    await c.query("begin");
-    const out = await fn(c);
-    await c.query("commit");
-    return out;
-  } catch (e) {
-    await c.query("rollback").catch(() => {});
-    throw e;
-  } finally {
-    c.release();
-    await pool.end();
-  }
-}
+export { withTx };
 
 export interface AccountRow { id: number; starting_cash: number; cash: number; created_at: string }
 

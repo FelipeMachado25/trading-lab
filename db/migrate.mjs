@@ -39,10 +39,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   if (!url) {
-    console.error("Falta DATABASE_URL (usa la rama de desarrollo de Neon).");
+    console.error("Falta DATABASE_URL.");
     process.exit(1);
   }
-  const { Pool } = await import("@neondatabase/serverless");
+  // Same rule as src/lib/db.ts: Neon's driver for *.neon.tech (or DB_DRIVER=neon), node-postgres for anything else.
+  let neonHost = false;
+  try { neonHost = new URL(url).hostname.endsWith(".neon.tech"); } catch { /* not a URL: pg will report it */ }
+  const useNeon = process.env.DB_DRIVER ? process.env.DB_DRIVER === "neon" : neonHost;
+  const { Pool } = useNeon ? await import("@neondatabase/serverless") : (await import("pg")).default;
   const pool = new Pool({ connectionString: url, connectionTimeoutMillis: 10_000 });
   const client = await pool.connect();
   try {

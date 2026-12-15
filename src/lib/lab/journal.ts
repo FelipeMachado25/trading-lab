@@ -1,4 +1,4 @@
-import type { PoolClient } from "@neondatabase/serverless";
+import type { PoolClient } from "@/lib/db";
 
 // Mirror of tradinglab/journal.py (tests/lab-journal.test.ts keeps them in sync).
 export const MIN_DAYS_FOR_PENALTY = 5;

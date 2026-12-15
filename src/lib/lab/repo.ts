@@ -1,4 +1,4 @@
-import type { PoolClient } from "@neondatabase/serverless";
+import type { PoolClient } from "@/lib/db";
 import { adoptionBlocker } from "./adopt";
 import type { Adoption, RunSummary, StrategyResult } from "./types";
 
